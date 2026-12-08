@@ -5,7 +5,11 @@ services:
     plan: starter
     region: oregon
     branch: main
-    buildCommand: npm install && npm run db:migrate
+    # Migrate, then load the curriculum. The seed is idempotent (unchanged
+    # modules are skipped, missing ones archived, all in one transaction), so
+    # it is safe on every deploy -- and without it a fresh database serves an
+    # app with zero modules in it.
+    buildCommand: npm install && npm run db:migrate && npm run db:seed:curriculum
     startCommand: npm start
     autoDeploy: true
 
