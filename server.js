@@ -15,6 +15,7 @@ const studentRoutes = require("./src/routes/students");
 const progressRoutes = require("./src/routes/progress");
 const assignmentRoutes = require("./src/routes/moduleAssignments");
 const paymentRoutes = require("./src/routes/payments");
+const settingsRoutes = require("./src/routes/settings");
 const taskRoutes = require("./src/routes/tasks");
 const paymentReminderRoutes = require("./src/routes/paymentReminders");
 const analyticsRoutes = require("./src/routes/analytics");
@@ -83,6 +84,7 @@ app.use("/api/students", studentRoutes);
 app.use("/api/progress", progressRoutes);
 app.use("/api/assignments", assignmentRoutes);
 app.use("/api/payments", paymentRoutes);
+app.use("/api/settings", settingsRoutes);
 app.use("/api/tasks", taskRoutes);
 app.use("/api/payment-reminders", paymentReminderRoutes);
 app.use("/api/analytics", analyticsRoutes);
@@ -101,12 +103,14 @@ async function start() {
       console.log(`Server running on port ${PORT}`);
     });
 
-    // Daily at 08:00 server time: emails any student still unpaid once the
-    // month is close to ending (see paymentReminderService for the window/
-    // dedupe logic). Can also be triggered on demand via POST
+    // Daily at 08:00 server time: renewal nudges for subscriptions nearing or
+    // past their expiry, plus the monthly prompt for students who have never
+    // subscribed (see paymentReminderService for the windows/dedupe). Renewal
+    // is manual, so this run is what keeps subscriptions from lapsing
+    // unnoticed. Can also be triggered on demand via POST
     // /api/payment-reminders/run.
     cron.schedule("0 8 * * *", () => {
-      paymentReminderService.sendMonthEndPaymentReminders().catch((err) => {
+      paymentReminderService.runAll().catch((err) => {
         console.error("[paymentReminderService] Scheduled run failed:", err);
       });
     });

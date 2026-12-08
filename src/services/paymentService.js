@@ -1,12 +1,15 @@
 const crypto = require('crypto');
 const { Op } = require('sequelize');
-const { sequelize, Payment, User, CurriculumModule } = require('../models');
+const { sequelize, Payment, User, CurriculumModule, StudentModuleProgress } = require('../models');
 const paystackClient = require('./paystackClient');
 const levelService = require('./levelService');
+const pricingService = require('./pricingService');
+const planService = require('./planService');
 
-/** GH₵399.00 course-access price — server-owned, never trusted from the
- *  client. Overridable via env so pricing can change without a code deploy. */
-const COURSE_ACCESS_AMOUNT_PESEWAS = parseInt(process.env.COURSE_ACCESS_AMOUNT_PESEWAS, 10) || 39900;
+/** Every plan price now comes from pricingService — admin-set in the portal,
+ *  falling back to the same env vars that used to be read here directly.
+ *  Deliberately no local price constants: one left behind would be a path
+ *  that silently ignores whatever the admin set. */
 
 /** Fixed bundle size (number of modules per bundle purchase) — a plain env
  *  constant, not an admin-editable catalog, per the confirmed MVP scope.
@@ -14,11 +17,39 @@ const COURSE_ACCESS_AMOUNT_PESEWAS = parseInt(process.env.COURSE_ACCESS_AMOUNT_P
  *  row's own `bundleModuleIds.length` is what it actually unlocked. */
 const BUNDLE_SIZE = parseInt(process.env.BUNDLE_SIZE, 10) || 3;
 
-/** GH₵999.00 default 3-module bundle price — same "server-owned, env-overridable" convention as COURSE_ACCESS_AMOUNT_PESEWAS. */
-const BUNDLE_ACCESS_AMOUNT_PESEWAS = parseInt(process.env.BUNDLE_ACCESS_AMOUNT_PESEWAS, 10) || 99900;
+/** The time-based tiers: each grants everything in the student's age group
+ *  until it expires, unlike 'module'/'bundle' which unlock named content for
+ *  good. Renewal is manual — nothing here auto-charges. */
+/** Plans live in the SubscriptionPlans table now — see planService. These
+ *  helpers read it; nothing here hardcodes a tier any more. */
 
-/** GH₵2999.00 default one-time annual all-access price. */
-const ANNUAL_ACCESS_AMOUNT_PESEWAS = parseInt(process.env.ANNUAL_ACCESS_AMOUNT_PESEWAS, 10) || 299900;
+
+
+
+
+/** Days after `expiresAt` during which a lapsed subscriber can still open and
+ *  read modules, but can no longer complete steps or earn stars. */
+const GRACE_PERIOD_DAYS = parseInt(process.env.SUBSCRIPTION_GRACE_DAYS, 10) || 3;
+
+const DAY_MS = 86400000;
+
+/** How close to expiry a subscription has to be before the student is
+ *  prompted to renew. Nothing is cancelled manually any more — a plan that
+ *  isn't renewed simply runs out on its expiry date. */
+const RENEWAL_WINDOW_DAYS = parseInt(process.env.RENEWAL_WINDOW_DAYS, 10)
+  || parseInt(process.env.CANCELLATION_WINDOW_DAYS, 10)
+  || 7;
+
+/** Calendar-month arithmetic that doesn't overflow: JS turns Jan 31 + 1 month
+ *  into Mar 3, which would hand out days nobody paid for, so a date that
+ *  rolled past its intended month is clamped back to that month's last day. */
+function addMonths(date, months) {
+  const result = new Date(date);
+  const dayOfMonth = result.getDate();
+  result.setMonth(result.getMonth() + months);
+  if (result.getDate() !== dayOfMonth) result.setDate(0);
+  return result;
+}
 
 /** Paystack's Ghana mobile money provider codes — 'vod' is Paystack's (legacy
  *  Vodafone Cash) code for what's now branded Telecel Cash; the code itself
@@ -34,7 +65,17 @@ const DUMMY_KEY_VALUES = new Set(['sk_test_dummy_replace_me', 'pk_test_dummy_rep
 
 function isDemoMode() {
   const key = process.env.PAYSTACK_SECRET_KEY;
-  return !key || DUMMY_KEY_VALUES.has(key);
+  const noRealKey = !key || DUMMY_KEY_VALUES.has(key);
+  if (!noRealKey) return false;
+
+  // A missing/placeholder key must never silently grant free access in
+  // production — that would mean every payment "succeeds" without Paystack
+  // ever being called. Fail loudly instead so a misconfigured deploy is
+  // caught immediately rather than discovered later as lost revenue.
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error('PAYSTACK_SECRET_KEY is missing or still the placeholder value — refusing to process payments in production.');
+  }
+  return true;
 }
 
 class PaymentService {
@@ -60,7 +101,10 @@ class PaymentService {
 
     const payments = await Payment.findAll({
       where,
-      include: [{ model: User, attributes: ['id', 'firstName', 'lastName', 'email'] }],
+      include: [
+        { model: User, attributes: ['id', 'firstName', 'lastName', 'email'] },
+        { model: User, as: 'recordedBy', attributes: ['id', 'firstName', 'lastName'], required: false },
+      ],
       order: [['createdAt', 'DESC']],
     });
 
@@ -80,6 +124,12 @@ class PaymentService {
       provider: p.provider,
       moduleId: p.moduleId,
       moduleTitle: p.moduleId ? (titleById.get(p.moduleId) ?? p.moduleId) : null,
+      // A subscription row has no module at all, so without `kind` the ledger
+      // would show a blank "what was this for" cell for every one of them.
+      kind: p.kind,
+      expiresAt: p.expiresAt,
+      note: p.note,
+      recordedBy: p.recordedBy ? { id: p.recordedBy.id, firstName: p.recordedBy.firstName, lastName: p.recordedBy.lastName } : null,
       paidAt: p.paidAt,
       createdAt: p.createdAt,
       student: p.User ? { id: p.User.id, firstName: p.User.firstName, lastName: p.User.lastName, email: p.User.email } : null,
@@ -117,25 +167,253 @@ class PaymentService {
    *  - 'annual': no per-module validation; covers everything the student
    *    can ever reach.
    */
+  /** The sticker price for a plan kind, with no Payment row created and no
+   *  module-id validation — just the number a checkout confirmation screen
+   *  should show *before* the student commits to a specific module/bundle.
+   *  The real, authoritative amount is still only ever set from
+   *  `_resolveAmountAndKind` at actual checkout time; this only has to agree
+   *  with it for 'bundle' and 'annual', which don't vary by module anyway. */
+  async getQuote(kind = 'module') {
+    const plan = await planService.find(kind);
+    if (plan) return { amountPesewas: plan.amountPesewas };
+    const prices = await pricingService.getPrices();
+    if (prices[kind] === undefined) {
+      throw Object.assign(new Error('Unknown plan kind'), { status: 400 });
+    }
+    return { amountPesewas: prices[kind] };
+  }
+
+  /**
+   * Everything the checkout screen needs to price itself, in one call.
+   * Savings are derived from the monthly rate rather than stored, so the
+   * "20% off" badge can't drift out of step with the actual amount charged
+   * if a price is ever overridden by env.
+   */
+  async listPlans() {
+    const prices = await pricingService.getPrices();
+    const plans = await planService.listActive();
+
+    // Savings are measured against the shortest plan's rate times the
+    // duration — the basis the published "20% / 40% off" figures were set
+    // from. With an admin-editable catalogue the shortest plan is whatever
+    // they've defined, not a hardcoded "monthly".
+    const shortest = plans.reduce((a, b) => (a && a.months <= b.months ? a : b), null);
+    const perMonthBaseline = shortest ? shortest.amountPesewas / shortest.months : 0;
+
+    const subscriptions = plans.map((plan) => {
+      const { key: kind, months, amountPesewas } = plan;
+      const listPesewas = Math.round(perMonthBaseline * months);
+      return {
+        kind,
+        name: plan.name,
+        months,
+        // null means full access; a number is how many modules it opens.
+        moduleCount: plan.moduleCount,
+        amountPesewas,
+        listPesewas,
+        perMonthPesewas: Math.round(amountPesewas / months),
+        // 0 for the shortest plan, which IS the baseline. Can go negative if
+        // a longer plan is priced above it, in which case the checkout
+        // screen hides the badge rather than advertising "-8% off".
+        discountPercent:
+          shortest && plan.key === shortest.key ? 0 : Math.round((1 - amountPesewas / listPesewas) * 100),
+      };
+    });
+
+    return {
+      subscriptions,
+      oneOff: [
+        { kind: 'bundle', amountPesewas: prices.bundle, moduleCount: BUNDLE_SIZE },
+      ],
+    };
+  }
+
+  /** Where a subscription bought right now would expire: stacked onto any
+   *  still-active window rather than starting from today, so renewing early
+   *  never costs the student the days they've already paid for. */
+  async _nextExpiry(userId, kind) {
+    const now = new Date();
+    const active = await Payment.findOne({
+      where: {
+        userId,
+        status: 'success',
+        kind: { [Op.in]: await planService.allKeys() },
+        expiresAt: { [Op.gt]: now },
+      },
+      order: [['expiresAt', 'DESC']],
+      attributes: ['expiresAt'],
+    });
+    return addMonths(active ? active.expiresAt : now, await planService.monthsFor(kind));
+  }
+
+  /** Every student who has ever held a subscription, with the furthest-out
+   *  expiry they've bought — one grouped query rather than a status lookup
+   *  per student, since the reminder sweep walks all of them. */
+  async listSubscriberExpiries() {
+    return Payment.findAll({
+      where: {
+        status: 'success',
+        kind: { [Op.in]: await planService.allKeys() },
+        expiresAt: { [Op.ne]: null },
+      },
+      attributes: ['userId', [sequelize.fn('MAX', sequelize.col('expiresAt')), 'expiresAt']],
+      group: ['userId'],
+      raw: true,
+    });
+  }
+
+  /**
+   * The plan each of the given students is currently on, keyed by user id.
+   *
+   * Built from one query rather than calling getSubscriptionStatus per
+   * student: the admin list renders every student in the school, and a
+   * per-row round trip there is the difference between a page and a wait.
+   *
+   * A student with no subscription is simply absent from the map.
+   */
+  async listCurrentSubscriptions(userIds) {
+    if (!userIds?.length) return new Map();
+
+    const rows = await Payment.findAll({
+      where: {
+        userId: { [Op.in]: userIds },
+        status: 'success',
+        kind: { [Op.in]: await planService.allKeys() },
+        expiresAt: { [Op.ne]: null },
+      },
+      attributes: ['userId', 'kind', 'expiresAt'],
+      order: [['expiresAt', 'DESC']],
+    });
+
+    const plansByKey = new Map((await planService.listAll()).map((p) => [p.key, p]));
+    const now = Date.now();
+    const byUser = new Map();
+
+    for (const row of rows) {
+      // Rows arrive newest-expiry first, so the first one seen for a student
+      // is the furthest-out window they hold.
+      if (byUser.has(row.userId)) continue;
+      const expiresAt = new Date(row.expiresAt);
+      const graceEndsAt = new Date(expiresAt.getTime() + GRACE_PERIOD_DAYS * DAY_MS);
+      byUser.set(row.userId, {
+        kind: row.kind,
+        name: plansByKey.get(row.kind)?.name ?? row.kind,
+        expiresAt,
+        state: now < expiresAt.getTime() ? 'active' : now < graceEndsAt.getTime() ? 'grace' : 'expired',
+      });
+    }
+
+    return byUser;
+  }
+
+  /** The student's live subscription state, for renewal prompts and banners.
+   *  Read fresh every call — it changes with the clock, not with any write. */
+  async getSubscriptionStatus(userId) {
+    const latest = await Payment.findOne({
+      where: {
+        userId,
+        status: 'success',
+        kind: { [Op.in]: await planService.allKeys() },
+        expiresAt: { [Op.ne]: null },
+      },
+      order: [['expiresAt', 'DESC']],
+      attributes: ['kind', 'expiresAt'],
+    });
+    if (!latest) {
+      return {
+        state: 'none', kind: null, name: null, expiresAt: null, graceEndsAt: null,
+        dueForRenewal: false, moduleAllowance: null, unlockedCount: 0, availableCount: 0,
+      };
+    }
+
+    const now = Date.now();
+    const expiresAt = new Date(latest.expiresAt);
+    const graceEndsAt = new Date(expiresAt.getTime() + GRACE_PERIOD_DAYS * DAY_MS);
+    const state = now < expiresAt.getTime() ? 'active' : now < graceEndsAt.getTime() ? 'grace' : 'expired';
+
+    // True once the subscription is close enough to expiry to be worth
+    // prompting about. Past expiry it stays true — a lapsed subscription is
+    // exactly the one most in need of renewing.
+    const dueForRenewal = now >= expiresAt.getTime() - RENEWAL_WINDOW_DAYS * DAY_MS;
+
+    // How much of the curriculum this plan actually covers. A limited plan
+    // buys a fixed number of modules, so a student can be comfortably inside
+    // their paid window and still have nothing new to open — the dashboard
+    // has to be able to say so rather than leave them to discover it at a
+    // locked card.
+    const plan = await planService.find(latest.kind);
+    const user = await User.findByPk(userId, { attributes: ['ageGroup'] });
+    const availableCount = await CurriculumModule.count({
+      where: { archivedAt: null, category: 'life-skills', ageGroup: user?.ageGroup },
+    });
+    const unlockedCount = (await this.getUnlockedModuleIds(userId, { includeGrace: true, includeCompleted: false })).length;
+
+    return {
+      state,
+      kind: latest.kind,
+      name: plan?.name ?? latest.kind,
+      expiresAt,
+      graceEndsAt,
+      dueForRenewal,
+      /** How many modules this plan covers; null means every module. */
+      moduleAllowance: plan ? plan.moduleCount : null,
+      unlockedCount,
+      availableCount,
+    };
+  }
+
+  /**
+   * Validates the set of modules a multi-module purchase names: the right
+   * number, no duplicates, each one real, sellable and in the student's own
+   * age group.
+   *
+   * Deliberately NOT Level-gated. A 3-month plan asks for six modules while
+   * Level 1 holds three, so requiring every pick to be reachable today would
+   * make the longer plans unbuyable. Level order still governs when a module
+   * can be STARTED (see studentProgressService.assertLevelUnlocked) — buying
+   * a slot early doesn't let anyone skip ahead, it just reserves it.
+   */
+  async _assertChosenModules(userId, moduleIds, count, label) {
+    if (!Array.isArray(moduleIds) || moduleIds.length !== count) {
+      throw Object.assign(new Error(`${label} requires exactly ${count} module ids`), { status: 400 });
+    }
+    if (new Set(moduleIds).size !== moduleIds.length) {
+      throw Object.assign(new Error('Please choose different modules — one is picked twice'), { status: 400 });
+    }
+    const user = await User.findByPk(userId, { attributes: ['ageGroup'] });
+    for (const id of moduleIds) {
+      const mod = await this._assertUnlockableModule(id);
+      if (user && mod.ageGroup !== user.ageGroup) {
+        throw Object.assign(new Error(`Module "${id}" isn't part of this student's programme`), { status: 400 });
+      }
+    }
+  }
+
   async _resolveAmountAndKind(userId, { kind = 'module', moduleId, moduleIds }) {
     if (kind === 'bundle') {
-      if (!Array.isArray(moduleIds) || moduleIds.length !== BUNDLE_SIZE) {
-        throw Object.assign(new Error(`A bundle requires exactly ${BUNDLE_SIZE} module ids`), { status: 400 });
-      }
-      for (const id of moduleIds) {
-        const mod = await this._assertUnlockableModule(id);
-        const unlocked = await levelService.isLevelUnlocked(userId, mod);
-        if (!unlocked) {
-          throw Object.assign(new Error(`Module "${id}" is still Level-locked and can't be bundled yet`), { status: 403 });
-        }
-      }
-      return { amountPesewas: BUNDLE_ACCESS_AMOUNT_PESEWAS, moduleId: null, bundleModuleIds: moduleIds };
+      await this._assertChosenModules(userId, moduleIds, BUNDLE_SIZE, 'A bundle');
+      return { amountPesewas: (await pricingService.getPrices()).bundle, moduleId: null, bundleModuleIds: moduleIds };
     }
-    if (kind === 'annual') {
-      return { amountPesewas: ANNUAL_ACCESS_AMOUNT_PESEWAS, moduleId: null, bundleModuleIds: null };
+    // Every tier but the annual one buys a chosen set of modules, so each
+    // needs the same per-module validation a bundle does.
+    const plan = await planService.find(kind);
+    if (plan) {
+      if (plan.archivedAt) {
+        throw Object.assign(new Error(`The "${plan.name}" plan is no longer available`), { status: 400 });
+      }
+      if (plan.moduleCount) {
+        await this._assertChosenModules(userId, moduleIds, plan.moduleCount, `The "${plan.name}" plan`);
+        return { amountPesewas: plan.amountPesewas, moduleId: null, bundleModuleIds: moduleIds };
+      }
+      // A full-access plan covers everything the student can reach, so there
+      // are no modules to name.
+      return { amountPesewas: plan.amountPesewas, moduleId: null, bundleModuleIds: null };
     }
-    await this._assertUnlockableModule(moduleId);
-    return { amountPesewas: COURSE_ACCESS_AMOUNT_PESEWAS, moduleId, bundleModuleIds: null };
+    // Retired. Existing 'module' rows keep working; new ones aren't sold.
+    throw Object.assign(
+      new Error('Single-module purchases are no longer offered — choose a 1-month plan, which unlocks three modules.'),
+      { status: 400 }
+    );
   }
 
   /** Every module the student has an already-successful payment for — the
@@ -147,7 +425,7 @@ class PaymentService {
    *  student's *current* ageGroup — recomputed fresh every call, never
    *  cached or frozen at purchase time, so a later age-group change or a
    *  newly-added module is picked up automatically. */
-  async getUnlockedModuleIds(userId) {
+  async getUnlockedModuleIds(userId, { includeGrace = false, includeCompleted = true } = {}) {
     const directRows = await Payment.findAll({
       where: { userId, status: 'success', kind: 'module', moduleId: { [Op.ne]: null } },
       attributes: ['moduleId'],
@@ -163,17 +441,51 @@ class PaymentService {
       for (const id of row.bundleModuleIds ?? []) moduleIds.add(id);
     }
 
-    const activeAnnual = await Payment.findOne({
-      where: { userId, status: 'success', kind: 'annual', expiresAt: { [Op.gt]: new Date() } },
-      attributes: ['id'],
+    // Grace keeps a just-lapsed subscription readable for a few days; write
+    // paths pass includeGrace: false so reading on is allowed but earning
+    // stars isn't. 'module'/'bundle' rows above never expire, so grace
+    // doesn't apply to them.
+    const cutoff = includeGrace ? new Date(Date.now() - GRACE_PERIOD_DAYS * DAY_MS) : new Date();
+    const user = await User.findByPk(userId, { attributes: ['ageGroup'] });
+    const activeSubscriptions = await Payment.findAll({
+      where: {
+        userId,
+        status: 'success',
+        kind: { [Op.in]: await planService.allKeys() },
+        expiresAt: { [Op.gt]: cutoff },
+      },
+      attributes: ['kind', 'bundleModuleIds'],
     });
-    if (activeAnnual) {
-      const user = await User.findByPk(userId, { attributes: ['ageGroup'] });
+
+    // A plan with no module count opens everything the student can reach.
+    // A limited plan opens only the modules chosen when it was bought — and
+    // every still-running one counts, so renewing with a different set adds
+    // to what's open rather than replacing it for the overlap.
+    const fullAccessKeys = new Set(
+      (await planService.listAll()).filter((p) => p.moduleCount === null).map((p) => p.key)
+    );
+    if (activeSubscriptions.some((p) => fullAccessKeys.has(p.kind))) {
       const everyModule = await CurriculumModule.findAll({
         where: { category: 'life-skills', archivedAt: null, ageGroup: user?.ageGroup },
         attributes: ['id'],
       });
       for (const mod of everyModule) moduleIds.add(mod.id);
+    } else {
+      for (const row of activeSubscriptions) {
+        for (const id of row.bundleModuleIds ?? []) moduleIds.add(id);
+      }
+    }
+
+    // Work they already finished stays openable after a subscription ends or
+    // is cancelled — it would be punitive to take back a module a child has
+    // completed. Read-only though: the write paths pass includeCompleted
+    // false, so nothing new can be earned there without paying.
+    if (includeCompleted) {
+      const completed = await StudentModuleProgress.findAll({
+        where: { userId, status: 'completed' },
+        attributes: ['moduleId'],
+      });
+      for (const row of completed) moduleIds.add(row.moduleId);
     }
 
     return [...moduleIds];
@@ -204,6 +516,79 @@ class PaymentService {
       reference,
       amountPesewas: resolved.amountPesewas,
       publicKey: isDemoMode() ? undefined : process.env.PAYSTACK_PUBLIC_KEY,
+    };
+  }
+
+  /**
+   * Records a payment that happened outside Paystack — cash at the centre, a
+   * bank transfer, a momo transfer straight to the school's number — and
+   * grants the matching entitlement immediately.
+   *
+   * It goes through the same `_resolveAmountAndKind` → `_markSuccess` path a
+   * Paystack payment does, so a manually-unlocked subscription stacks onto an
+   * existing window, clamps at month end, flips `hasPaid` and shows up in the
+   * ledger exactly like a card one. The only difference is where the money
+   * came from, which is what `channel: 'manual'` plus the recorder's id and
+   * note record. Paystack is never called and nothing here can be reached by
+   * a student — the route is instructor/admin only.
+   *
+   * `amountPesewas` is an optional override for what was *actually* collected
+   * (a negotiated or part-cash figure). Left out, the student is recorded as
+   * having paid the standard price for that plan.
+   */
+  async recordManualPayment(recordedByUserId, { userId, kind = 'module', moduleId, moduleIds, amountPesewas, note } = {}) {
+    if (!userId || typeof userId !== 'string') {
+      throw Object.assign(new Error('userId is required'), { status: 400 });
+    }
+    const student = await User.findByPk(userId, { attributes: ['id', 'role'] });
+    if (!student) {
+      throw Object.assign(new Error('Student not found'), { status: 404 });
+    }
+    if (student.role !== 'student') {
+      throw Object.assign(new Error('Only a student account can be unlocked'), { status: 400 });
+    }
+
+    const resolved = await this._resolveAmountAndKind(userId, { kind, moduleId, moduleIds });
+
+    // An override is accepted, but not a nonsensical one: a zero or negative
+    // figure would quietly turn the ledger's revenue total into fiction, and
+    // a stray extra digit is far likelier than a genuine GH₵100,000 payment.
+    let finalAmount = resolved.amountPesewas;
+    if (amountPesewas !== undefined && amountPesewas !== null && amountPesewas !== '') {
+      const parsed = Number(amountPesewas);
+      if (!Number.isInteger(parsed) || parsed <= 0 || parsed > 10_000_000) {
+        throw Object.assign(new Error('Enter a collected amount between GH₵0.01 and GH₵100,000'), { status: 400 });
+      }
+      finalAmount = parsed;
+    }
+
+    const trimmedNote = typeof note === 'string' ? note.trim().slice(0, 500) : null;
+
+    const payment = await Payment.create({
+      userId,
+      reference: `manual_${crypto.randomUUID()}`,
+      kind,
+      moduleId: resolved.moduleId,
+      bundleModuleIds: resolved.bundleModuleIds,
+      amountPesewas: finalAmount,
+      currency: 'GHS',
+      channel: 'manual',
+      status: 'pending',
+      recordedByUserId,
+      note: trimmedNote || null,
+    });
+
+    await this._markSuccess(payment);
+    await payment.reload();
+
+    return {
+      id: payment.id,
+      reference: payment.reference,
+      kind: payment.kind,
+      amountPesewas: payment.amountPesewas,
+      expiresAt: payment.expiresAt,
+      moduleId: payment.moduleId,
+      bundleModuleIds: payment.bundleModuleIds,
     };
   }
 
@@ -360,20 +745,26 @@ class PaymentService {
     let bundleModuleIds = payment.bundleModuleIds;
     let expiresAt = null;
 
-    if (payment.kind === 'annual') {
-      expiresAt = new Date(paidAt);
-      expiresAt.setFullYear(expiresAt.getFullYear() + 1);
+    if (await planService.isSubscriptionKind(payment.kind)) {
+      expiresAt = await this._nextExpiry(payment.userId, payment.kind);
     }
 
-    if (payment.kind === 'bundle' && Array.isArray(bundleModuleIds)) {
+    if (Array.isArray(bundleModuleIds) && bundleModuleIds.length) {
+      // Re-check only that each module still EXISTS and is still sellable —
+      // it could have been archived between checkout and verification.
+      //
+      // Deliberately no Level check: the plans now name more modules than a
+      // student can reach today (a 3-month plan picks six while Level 1 holds
+      // three), so dropping Level-locked picks here would silently bin most
+      // of what the family just paid for. Level order still decides when a
+      // module can be started; owning the slot early is the point.
       const stillValid = [];
       for (const id of bundleModuleIds) {
         try {
-          const mod = await this._assertUnlockableModule(id);
-          if (await levelService.isLevelUnlocked(payment.userId, mod)) stillValid.push(id);
-          else console.warn(`Bundle payment ${payment.reference}: module ${id} became Level-locked before verification — dropped.`);
+          await this._assertUnlockableModule(id);
+          stillValid.push(id);
         } catch (err) {
-          console.warn(`Bundle payment ${payment.reference}: module ${id} is no longer valid — dropped. (${err.message})`);
+          console.warn(`Payment ${payment.reference}: module ${id} is no longer available — dropped. (${err.message})`);
         }
       }
       bundleModuleIds = stillValid;
@@ -382,7 +773,8 @@ class PaymentService {
     const transaction = await sequelize.transaction();
     try {
       await payment.update({ status: 'success', paidAt, expiresAt, bundleModuleIds }, { transaction });
-      await User.update({ hasPaid: true }, { where: { id: payment.userId }, transaction });
+      const userUpdates = { hasPaid: true };
+      await User.update(userUpdates, { where: { id: payment.userId }, transaction });
       await transaction.commit();
     } catch (error) {
       await transaction.rollback();

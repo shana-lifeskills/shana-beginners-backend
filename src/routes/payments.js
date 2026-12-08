@@ -31,10 +31,53 @@ router.get('/', authenticate, authorize('instructor', 'admin'), async (req, res,
   }
 });
 
+// Records a payment collected outside Paystack and unlocks the student
+// straight away. Instructor/admin only — a student has no way to reach this,
+// which is the whole reason the amount can be overridden here and nowhere else.
+router.post('/manual', authenticate, authorize('instructor', 'admin'), async (req, res, next) => {
+  try {
+    const { userId, kind, moduleId, moduleIds, amountPesewas, note } = req.body;
+    const result = await paymentService.recordManualPayment(req.user.id, {
+      userId,
+      kind,
+      moduleId,
+      moduleIds,
+      amountPesewas,
+      note,
+    });
+    res.status(201).json(result);
+  } catch (err) {
+    next(err);
+  }
+});
+
 router.get('/unlocked-modules', authenticate, async (req, res, next) => {
   try {
-    const moduleIds = await paymentService.getUnlockedModuleIds(resolveTargetUserId(req));
+    // Grace included: a just-lapsed subscriber should still see their modules
+    // as openable, since the read-only window is part of what they bought.
+    const moduleIds = await paymentService.getUnlockedModuleIds(resolveTargetUserId(req), { includeGrace: true });
     res.json({ moduleIds });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// Every plan and its price in one call, so the checkout screen can show all
+// of them at once instead of one round-trip per tier.
+router.get('/plans', authenticate, async (req, res, next) => {
+  try {
+    res.json(await paymentService.listPlans());
+  } catch (err) {
+    next(err);
+  }
+});
+
+// Live subscription state (active / grace / expired / none) for renewal
+// banners. Deliberately not part of the user response, which is only as
+// fresh as the last login — this changes with the clock, not with a write.
+router.get('/subscription', authenticate, async (req, res, next) => {
+  try {
+    res.json(await paymentService.getSubscriptionStatus(resolveTargetUserId(req)));
   } catch (err) {
     next(err);
   }
