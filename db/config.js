@@ -4,6 +4,14 @@ require('dotenv').config({ path: require('path').resolve(process.cwd(), '.env') 
 
 const dbPassword = process.env.DB_PASSWORD != null ? String(process.env.DB_PASSWORD) : '';
 
+// Render (and most hosted Postgres) require SSL on EXTERNAL connections and
+// present certs that don't chain to a public root, hence rejectUnauthorized:false.
+// Internal Render hostnames don't need SSL, so this is opt-in via DB_SSL.
+const useSsl = String(process.env.DB_SSL || '').toLowerCase() === 'true';
+const sslOptions = useSsl
+  ? { ssl: { require: true, rejectUnauthorized: false } }
+  : {};
+
 module.exports = {
   development: {
     username: process.env.DB_USER || 'postgres',
@@ -28,5 +36,6 @@ module.exports = {
     host: process.env.DB_HOST,
     port: parseInt(process.env.DB_PORT, 10) || 5432,
     dialect: 'postgres',
+    dialectOptions: sslOptions,
   },
 };

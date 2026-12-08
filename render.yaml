@@ -1,0 +1,80 @@
+services:
+  - type: web
+    name: shana-beginners-backend
+    runtime: node
+    plan: starter
+    region: oregon
+    branch: main
+    buildCommand: npm install && npm run db:migrate
+    startCommand: npm start
+    autoDeploy: true
+
+    # Task submissions are written to ./uploads (src/routes/tasks.js).
+    # Render's filesystem is ephemeral, so without this disk every redeploy
+    # would delete students' uploaded work.
+    disk:
+      name: uploads
+      mountPath: /opt/render/project/src/uploads
+      sizeGB: 1
+
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: 20.20.2
+
+      # Postgres. Using the INTERNAL host, so DB_SSL stays false.
+      # Switch to true if you ever point DB_HOST at the external hostname.
+      - key: DB_SSL
+        value: "false"
+      - key: DB_HOST
+        fromDatabase:
+          name: shana-db
+          property: host
+      - key: DB_PORT
+        fromDatabase:
+          name: shana-db
+          property: port
+      - key: DB_NAME
+        fromDatabase:
+          name: shana-db
+          property: database
+      - key: DB_USER
+        fromDatabase:
+          name: shana-db
+          property: user
+      - key: DB_PASSWORD
+        fromDatabase:
+          name: shana-db
+          property: password
+
+      # Generated once by Render, then held stable across deploys.
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_REFRESH_SECRET
+        generateValue: true
+
+      # Secrets - set these in the Render dashboard, never in this file.
+      - key: PAYSTACK_SECRET_KEY
+        sync: false
+      - key: PAYSTACK_PUBLIC_KEY
+        sync: false
+      - key: RESEND_API_KEY
+        sync: false
+      - key: EMAIL_FROM
+        sync: false
+      - key: STAFF_PASSWORD
+        sync: false
+
+      # URLs - fill in once the frontend and this service have their domains.
+      - key: CLIENT_URL
+        sync: false
+      - key: API_URL
+        sync: false
+
+databases:
+  - name: shana-db
+    databaseName: shana_elearning
+    user: shana
+    plan: basic-256mb
+    region: oregon

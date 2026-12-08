@@ -4,3 +4,6 @@ node_modules
 
 uploads/
 backups/
+
+# local account backups (contain real user emails / payment records)
+test-accounts-backup-*.json

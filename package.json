@@ -20,16 +20,16 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/shana-platform/shana-beginners-backend.git"
+    "url": "git+https://github.com/shana-lifeskills/shana-beginners-backend.git"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "type": "commonjs",
   "bugs": {
-    "url": "https://github.com/shana-platform/shana-beginners-backend/issues"
+    "url": "https://github.com/shana-lifeskills/shana-beginners-backend/issues"
   },
-  "homepage": "https://github.com/shana-platform/shana-beginners-backend#readme",
+  "homepage": "https://github.com/shana-lifeskills/shana-beginners-backend#readme",
   "dependencies": {
     "bcryptjs": "^3.0.3",
     "cookie-parser": "^1.4.7",
@@ -51,5 +51,8 @@
   "devDependencies": {
     "nodemon": "^3.1.14",
     "sequelize-cli": "^6.6.5"
+  },
+  "engines": {
+    "node": ">=20.0.0 <21"
   }
 }
