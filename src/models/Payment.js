@@ -37,8 +37,12 @@ const Payment = sequelize.define('Payment', {
     type: DataTypes.DATE,
     allowNull: true,
   },
+  /** 'manual' means an admin recorded a payment that happened outside
+   *  Paystack (cash, bank transfer, a transfer to the school's own momo
+   *  number). Entitlement works identically — only the evidence differs,
+   *  which is what recordedByUserId/note below exist to capture. */
   channel: {
-    type: DataTypes.ENUM('card', 'mobile_money'),
+    type: DataTypes.ENUM('card', 'mobile_money', 'manual'),
     defaultValue: 'card',
   },
   /** 'mtn' | 'vod' (Telecel — still Paystack's legacy Vodafone Cash code) | 'atl' (AirtelTigo). */
@@ -53,11 +57,12 @@ const Payment = sequelize.define('Payment', {
     type: DataTypes.STRING,
     allowNull: true,
   },
-  /** 'module' (default, today's pay-one-at-a-time flow) | 'bundle' (a
-   *  fixed-size module pack) | 'annual' (one-time, covers everything for a
-   *  year). Existing rows backfill as 'module' via the default. */
+  /** What was bought. Either a one-off ('module' — retired but honoured —
+   *  or 'bundle'), or a SubscriptionPlan's key. A plain string rather than
+   *  an enum because plans are admin-created now, and Postgres can neither
+   *  add an enum value without a migration nor remove one at all. */
   kind: {
-    type: DataTypes.ENUM('module', 'bundle', 'annual'),
+    type: DataTypes.STRING,
     allowNull: false,
     defaultValue: 'module',
   },
@@ -69,11 +74,26 @@ const Payment = sequelize.define('Payment', {
     type: DataTypes.ARRAY(DataTypes.STRING),
     allowNull: true,
   },
-  /** Only set for kind='annual', at the moment it succeeds (paidAt + 1
-   *  year) — represents entitlement expiry, not payment-attempt expiry; a
-   *  still-pending annual payment has no expiresAt yet. */
+  /** Only set for the time-based tiers, at the moment the payment succeeds —
+   *  entitlement expiry, not payment-attempt expiry, so a still-pending
+   *  subscription row has no expiresAt yet. Stacked onto any still-active
+   *  window on renewal, so paying early never forfeits remaining days. */
   expiresAt: {
     type: DataTypes.DATE,
+    allowNull: true,
+  },
+  /** Only set for channel='manual' — the instructor/admin who recorded the
+   *  offline payment. Kept on SET NULL so the record outlives their account. */
+  recordedByUserId: {
+    type: DataTypes.UUID,
+    allowNull: true,
+    references: { model: 'Users', key: 'id' },
+    onDelete: 'SET NULL',
+  },
+  /** Free text for a manual payment's evidence — a momo transaction id, a
+   *  receipt number, "paid cash at the centre on 14 Nov". */
+  note: {
+    type: DataTypes.TEXT,
     allowNull: true,
   },
 }, {

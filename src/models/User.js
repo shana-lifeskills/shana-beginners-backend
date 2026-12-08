@@ -64,22 +64,6 @@ const User = sequelize.define('User', {
     type: DataTypes.ENUM('student', 'instructor', 'admin'),
     defaultValue: 'student',
   },
-  stars: {
-    type: DataTypes.INTEGER,
-    defaultValue: 0,
-  },
-  badges: {
-    type: DataTypes.INTEGER,
-    defaultValue: 0,
-  },
-  trophies: {
-    type: DataTypes.INTEGER,
-    defaultValue: 0,
-  },
-  modulesCompleted: {
-    type: DataTypes.INTEGER,
-    defaultValue: 0,
-  },
   // Real Paystack keys are wired in now, so new accounts default to unpaid
   // again — the payment step (Pay to Access Module) genuinely gates access.
   // (Previously defaulted to `true` as a temporary demo bypass while keys
@@ -91,6 +75,20 @@ const User = sequelize.define('User', {
   emailVerified: {
     type: DataTypes.BOOLEAN,
     defaultValue: false,
+  },
+  /** Captured at signup, because it decides Beginner vs Advanced and the
+   *  tier has to be known before checkout. StudentProfile keeps the profile's
+   *  own copy once onboarding is done. */
+  dateOfBirth: {
+    type: DataTypes.DATEONLY,
+    allowNull: true,
+  },
+  /** When the student completed the child-registration form. Null means they
+   *  still owe it — signup now collects only name, email, password and date
+   *  of birth, and the rest is filled in after their first payment. */
+  onboardingCompletedAt: {
+    type: DataTypes.DATE,
+    allowNull: true,
   },
 }, {
   hooks: {

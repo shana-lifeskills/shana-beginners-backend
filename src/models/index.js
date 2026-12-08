@@ -10,6 +10,8 @@ const BadgeLog = require('./BadgeLog');
 const TrophyLog = require('./TrophyLog');
 const ModuleAssignment = require('./ModuleAssignment');
 const Payment = require('./Payment');
+const AppSetting = require('./AppSetting');
+const SubscriptionPlan = require('./SubscriptionPlan');
 const Task = require('./Task');
 const TaskSubmission = require('./TaskSubmission');
 const PaymentReminderLog = require('./PaymentReminderLog');
@@ -48,6 +50,7 @@ ModuleAssignment.belongsTo(User, { as: 'assignedBy', foreignKey: 'assignedByUser
 User.hasMany(ModuleAssignment, { foreignKey: 'userId' });
 
 Payment.belongsTo(User, { foreignKey: 'userId' });
+Payment.belongsTo(User, { as: 'recordedBy', foreignKey: 'recordedByUserId' });
 User.hasMany(Payment, { foreignKey: 'userId' });
 
 Task.belongsTo(User, { as: 'createdBy', foreignKey: 'createdByUserId' });
@@ -88,6 +91,8 @@ module.exports = {
   TrophyLog,
   ModuleAssignment,
   Payment,
+  AppSetting,
+  SubscriptionPlan,
   Task,
   TaskSubmission,
   PaymentReminderLog,
