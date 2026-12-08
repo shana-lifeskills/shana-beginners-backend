@@ -1,4 +1,4 @@
-const { Op } = require('sequelize');
+const { Op, fn, col } = require('sequelize');
 const {
   sequelize,
   StudentModuleProgress,
@@ -10,6 +10,7 @@ const {
   CurriculumModule,
   CurriculumLesson,
   CurriculumExercise,
+  User,
 } = require('../models');
 const levelService = require('./levelService');
 
@@ -35,13 +36,25 @@ async function assertModule(moduleId, { activeOnly }) {
  *  bundle, or via an active annual subscription — see paymentService's
  *  getUnlockedModuleIds). Enforced here (not just hidden behind a lock icon
  *  in the UI) so the API itself can't be called directly to skip payment. */
-async function assertPaidFor(userId, mod) {
+async function assertPaidFor(userId, mod, { allowGrace = true } = {}) {
   if (mod.category === 'game') return;
   // Required lazily, not at module load time, to avoid a circular require —
   // paymentService itself doesn't depend on studentProgressService.
   const paymentService = require('./paymentService');
-  const unlockedModuleIds = await paymentService.getUnlockedModuleIds(userId);
-  if (!unlockedModuleIds.includes(mod.id)) throw httpError(402, 'Payment required to unlock this module');
+  // Writes (allowGrace false) also drop the "already completed" entitlement:
+  // a student whose subscription has ended or been cancelled can re-read a
+  // module they finished, but can't earn anything new in it without paying.
+  const unlockedModuleIds = await paymentService.getUnlockedModuleIds(userId, {
+    includeGrace: allowGrace,
+    includeCompleted: allowGrace,
+  });
+  if (unlockedModuleIds.includes(mod.id)) return;
+  throw httpError(
+    402,
+    allowGrace
+      ? 'Payment required to unlock this module'
+      : 'Your subscription has ended — renew to keep saving progress and earning stars.'
+  );
 }
 
 /** Level-sequencing gate, independent of payment: a module stays locked
@@ -129,7 +142,11 @@ class StudentProgressService {
     if (!lessonId) {
       throw Object.assign(new Error('lessonId is required'), { status: 400 });
     }
-    await assertModule(moduleId, { activeOnly: false });
+    const mod = await assertModule(moduleId, { activeOnly: false });
+    // Writes need a live subscription, not just an openable module: during
+    // the post-expiry grace window content stays readable but progress stops
+    // being saved, so access can't quietly outlive what was paid for.
+    await assertPaidFor(userId, mod, { allowGrace: false });
     await assertStep(moduleId, lessonId, exerciseId);
 
     const transaction = await sequelize.transaction();
@@ -196,7 +213,8 @@ class StudentProgressService {
 
   async awardStar(userId, moduleId, exerciseId) {
     // exerciseId isn't checked: story-tabs awards bonus stars against synthetic ids.
-    await assertModule(moduleId, { activeOnly: false });
+    const mod = await assertModule(moduleId, { activeOnly: false });
+    await assertPaidFor(userId, mod, { allowGrace: false });
     const awarded = await this._awardStar(userId, moduleId, exerciseId);
     return { awarded };
   }
@@ -256,6 +274,98 @@ class StudentProgressService {
   /** Sums stars/badges/trophies across every student — powers the trainer
    *  dashboard's stat cards, reusing the same log tables real per-student
    *  totals already come from. */
+  /**
+   * The leaderboard: students ranked by stars earned.
+   *
+   * Stars are the app's existing currency — one per exercise — rather than
+   * an invented points score, so a child's rank matches the number on their
+   * own reward shelf.
+   *
+   * Ranked within the viewer's own age group: a 7-year-old can't out-earn a
+   * 15-year-old on longer modules, and a mixed board would park the youngest
+   * at the bottom permanently.
+   *
+   * `range` narrows by when the star was earned ('week' | 'month' | 'all'),
+   * which is what the period tabs switch between.
+   */
+  async getLeaderboard(viewerId, { range = 'all', limit = 20 } = {}) {
+    const viewer = await User.findByPk(viewerId, { attributes: ['id', 'ageGroup'] });
+    if (!viewer) return { range, entries: [], viewerRank: null };
+
+    const since = this._leaderboardSince(range);
+
+    const peers = await User.findAll({
+      where: { role: 'student', ageGroup: viewer.ageGroup },
+      attributes: ['id', 'firstName', 'lastName', 'avatarId', 'streakCount'],
+    });
+    if (peers.length === 0) return { range, entries: [], viewerRank: null };
+
+    const peerIds = peers.map((p) => p.id);
+    const starWhere = { userId: { [Op.in]: peerIds } };
+    if (since) starWhere.earnedAt = { [Op.gte]: since };
+
+    const [starRows, trophyRows] = await Promise.all([
+      StarLog.findAll({
+        where: starWhere,
+        attributes: ['userId', [fn('COUNT', col('id')), 'stars']],
+        group: ['userId'],
+        raw: true,
+      }),
+      // Modules finished — one trophy per module, so this is the "N modules"
+      // line without a second pass over progress rows.
+      TrophyLog.findAll({
+        where: { userId: { [Op.in]: peerIds } },
+        attributes: ['userId', [fn('COUNT', col('id')), 'modules']],
+        group: ['userId'],
+        raw: true,
+      }),
+    ]);
+
+    const starsById = new Map(starRows.map((r) => [r.userId, parseInt(r.stars, 10)]));
+    const modulesById = new Map(trophyRows.map((r) => [r.userId, parseInt(r.modules, 10)]));
+
+    const ranked = peers
+      .map((p) => ({
+        id: p.id,
+        // First name plus an initial: enough to recognise a classmate
+        // without publishing a child's full name to every account holder.
+        name: `${p.firstName} ${(p.lastName || '').charAt(0)}${p.lastName ? '.' : ''}`.trim(),
+        initials: `${p.firstName.charAt(0)}${(p.lastName || '').charAt(0)}`.toUpperCase(),
+        avatarId: p.avatarId,
+        stars: starsById.get(p.id) ?? 0,
+        modulesCompleted: modulesById.get(p.id) ?? 0,
+        streakCount: p.streakCount ?? 0,
+      }))
+      // Stars first, then the longer streak, then alphabetically — so the
+      // order is stable rather than shuffling between identical scores.
+      .sort((a, b) => b.stars - a.stars || b.streakCount - a.streakCount || a.name.localeCompare(b.name))
+      .map((entry, index) => ({ ...entry, rank: index + 1, isViewer: entry.id === viewerId }));
+
+    const viewerEntry = ranked.find((e) => e.isViewer) ?? null;
+
+    return {
+      range,
+      entries: ranked.slice(0, limit),
+      // Sent separately so a student outside the top 20 can still be shown
+      // their own standing rather than simply missing from the page.
+      viewerRank: viewerEntry,
+      totalRanked: ranked.length,
+    };
+  }
+
+  /** Start of the window a range covers, or null for all time. */
+  _leaderboardSince(range) {
+    const now = new Date();
+    if (range === 'week') {
+      // Monday as the week's start, matching how a school week reads.
+      const day = (now.getDay() + 6) % 7;
+      const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - day);
+      return monday;
+    }
+    if (range === 'month') return new Date(now.getFullYear(), now.getMonth(), 1);
+    return null;
+  }
+
   async getRewardTotalsAcrossAllStudents() {
     const [stars, badges, trophies] = await Promise.all([
       StarLog.count(),

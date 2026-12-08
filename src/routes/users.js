@@ -1,7 +1,7 @@
 const router = require('express').Router();
 const { User } = require('../models');
 const { authenticate } = require('../middleware/auth');
-const { toUserResponse, AVATAR_IDS } = require('../utils/userResponse');
+const { toUserResponse, AVATAR_IDS, AGE_GROUPS } = require('../utils/userResponse');
 
 // A profile photo is a data URL; cap it so one upload can't bloat every user fetch.
 const MAX_AVATAR_URL_LENGTH = 2 * 1024 * 1024;
@@ -35,6 +35,9 @@ router.put('/me', authenticate, async (req, res, next) => {
       && (typeof avatarUrl !== 'string' || !avatarUrl.startsWith('data:image/') || avatarUrl.length > MAX_AVATAR_URL_LENGTH)) {
       return res.status(400).json({ message: 'avatarUrl must be an image data URL under 2 MB' });
     }
+    if (req.body.ageGroup !== undefined && !AGE_GROUPS.includes(req.body.ageGroup)) {
+      return res.status(400).json({ message: `ageGroup must be one of ${AGE_GROUPS.join(', ')}` });
+    }
 
     const updates = {};
     if (req.body.firstName !== undefined) updates.firstName = req.body.firstName;
@@ -44,6 +47,9 @@ router.put('/me', authenticate, async (req, res, next) => {
     if (hasSeenWelcome !== undefined) updates.hasSeenWelcome = hasSeenWelcome;
     if (avatarId !== undefined) updates.avatarId = avatarId;
     if (avatarUrl !== undefined) updates.avatarUrl = avatarUrl;
+    // Onboarding can correct the date of birth given at signup, which may
+    // move the student between Beginner and Advanced.
+    if (req.body.ageGroup !== undefined) updates.ageGroup = req.body.ageGroup;
     await user.update(updates);
     res.json(toUserResponse(user));
   } catch (err) {

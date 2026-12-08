@@ -1,7 +1,15 @@
 const AGE_GROUPS = ['beginner', 'advanced'];
 const AVATAR_IDS = ['nova', 'milo', 'zoe', 'kai', 'ruby', 'theo'];
 
-/** The user shape every auth/users/students response returns. */
+/**
+ * The user shape every auth/users/students response returns.
+ *
+ * Deliberately carries no reward totals. Stars, badges and trophies are
+ * counted from StarLog/BadgeLog/TrophyLog — see
+ * studentProgressService.getRewardTotals — and the matching Users columns
+ * were never written, so shipping them meant four permanent zeros that read
+ * like real figures.
+ */
 function toUserResponse(user) {
   return {
     id: user.id,
@@ -10,11 +18,13 @@ function toUserResponse(user) {
     email: user.email,
     profileImage: user.profileImage ?? null,
     role: user.role,
-    stars: user.stars,
-    badges: user.badges,
-    trophies: user.trophies,
-    modulesCompleted: user.modulesCompleted,
     hasPaid: user.hasPaid,
+    /** False until the child-registration form is done — what the app routes
+     *  on after a first payment. Exposed as a boolean, not the timestamp:
+     *  nothing in the UI needs to know *when*. */
+    hasCompletedOnboarding: Boolean(user.onboardingCompletedAt),
+    /** Prefills the onboarding form, so a date given at signup isn't asked twice. */
+    dateOfBirth: user.dateOfBirth ?? null,
     emailVerified: user.emailVerified,
     ageGroup: user.ageGroup,
     avatarId: user.avatarId ?? null,

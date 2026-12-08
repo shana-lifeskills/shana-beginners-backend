@@ -72,26 +72,61 @@ async function sendVerificationEmail(user, verifyUrl) {
   });
 }
 
-/**
- * Sends the month-end "you haven't paid yet" nudge to a student whose
- * `hasPaid` is still false as the month is about to end (see
- * paymentReminderService for the trigger window/dedupe logic).
- */
-async function sendPaymentReminderEmail(user, { daysUntilMonthEnd }) {
-  const dashboardUrl = `${process.env.CLIENT_URL || 'http://localhost:4200'}/student`;
+/** Copy per reminder stage — see paymentReminderService for when each fires.
+ *  Renewal is manual, so these have to carry the whole prompt to pay. */
+function reminderCopy(user, { stage, expiresAt, daysLeft, daysUntilMonthEnd }) {
+  const on = expiresAt
+    ? new Date(expiresAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })
+    : '';
+
+  if (stage === 'expiring-soon') {
+    return {
+      subject: `Your Shana plan ends in ${daysLeft} days`,
+      body: `Your access runs until ${on}. Renew before then and your new plan is added on top of the days you have left — you won't lose any of them.`,
+      cta: 'Renew now',
+    };
+  }
+  if (stage === 'expiring-tomorrow') {
+    return {
+      subject: daysLeft === 0 ? 'Your Shana plan ends today' : 'Your Shana plan ends tomorrow',
+      body: `Your access ends on ${on}. Renew now to keep going without a break — lessons stay readable for a few days afterwards, but progress and stars stop being saved.`,
+      cta: 'Renew now',
+    };
+  }
+  if (stage === 'lapsed') {
+    return {
+      subject: 'Your Shana plan has ended',
+      body: `Your access ended on ${on}. Everything you've earned is safe and waiting — renew whenever you're ready and you'll pick up exactly where you left off.`,
+      cta: 'Renew',
+    };
+  }
+
   const dayWord = daysUntilMonthEnd === 1 ? 'day' : 'days';
   const urgency =
-    daysUntilMonthEnd === 0
-      ? "today's the last day of the month"
-      : `only ${daysUntilMonthEnd} ${dayWord} left this month`;
+    daysUntilMonthEnd === 0 ? "today's the last day of the month" : `only ${daysUntilMonthEnd} ${dayWord} left this month`;
+  return {
+    subject: 'Start learning with Shana — choose a plan',
+    body: `Just a heads up — ${urgency}. Your account doesn't have a plan yet, so choose one to start learning without interruption.`,
+    cta: 'Choose a plan',
+  };
+}
+
+/**
+ * Sends whichever reminder `stage` calls for: the renewal nudges keyed to a
+ * subscription's expiry, or the monthly prompt to a student who has never
+ * subscribed. See paymentReminderService for the trigger/dedupe logic.
+ */
+async function sendSubscriptionReminderEmail(user, options) {
+  const dashboardUrl = `${process.env.CLIENT_URL || 'http://localhost:4200'}/student`;
+  const { subject, body, cta } = reminderCopy(user, options);
 
   await sendEmail({
     to: user.email,
-    subject: "Don't miss next month's new module — complete your payment",
-    text: `Hi ${user.firstName},\n\nJust a heads up — ${urgency}, and next month's module starts soon after. Your account is still marked as unpaid, so complete your payment now to keep learning without interruption.\n\nComplete payment: ${dashboardUrl}`,
-    html: `<p>Hi ${user.firstName},</p><p>Just a heads up — ${urgency}, and next month's module starts soon after. Your account is still marked as unpaid, so complete your payment now to keep learning without interruption.</p><p><a href="${dashboardUrl}">Complete payment</a></p>`,
-    logLabel: 'payment reminder email',
+    subject,
+    text: `Hi ${user.firstName},\n\n${body}\n\n${cta}: ${dashboardUrl}`,
+    html: `<p>Hi ${user.firstName},</p><p>${body}</p><p><a href="${dashboardUrl}">${cta}</a></p>`,
+    logLabel: `${options.stage} reminder email`,
   });
 }
 
-module.exports = { sendVerificationEmail, sendPaymentReminderEmail };
+module.exports = { sendVerificationEmail, sendSubscriptionReminderEmail };

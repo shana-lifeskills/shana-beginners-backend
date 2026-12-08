@@ -164,7 +164,7 @@ function setRefreshTokenCookie(res, token) {
 
 router.post('/register', async (req, res, next) => {
   try {
-    const { firstName, lastName, email, password, profileImage, role, ageGroup, avatarId, studentProfile } = req.body;
+    const { firstName, lastName, email, password, profileImage, role, ageGroup, avatarId, dateOfBirth, studentProfile } = req.body;
 
     if (STAFF_ROLES.includes(role)) {
       return res.status(403).json({ message: 'Staff accounts are created by an administrator. Please contact your Shana admin.' });
@@ -177,6 +177,15 @@ router.post('/register', async (req, res, next) => {
     }
     if (avatarId !== undefined && !AVATAR_IDS.includes(avatarId)) {
       return res.status(400).json({ message: 'Invalid avatarId' });
+    }
+    // Optional, because staff registration and the legacy stepper path don't
+    // send it — but a date that *is* sent has to be real, since the Beginner
+    // /Advanced tier (and therefore what the student can buy) is derived from it.
+    if (dateOfBirth !== undefined && dateOfBirth !== null && dateOfBirth !== '') {
+      const parsed = new Date(dateOfBirth);
+      if (Number.isNaN(parsed.getTime()) || parsed > new Date()) {
+        return res.status(400).json({ message: 'Date of birth must be a valid, non-future date' });
+      }
     }
     if (!firstName || typeof firstName !== 'string' || !firstName.trim()) {
       return res.status(400).json({ message: 'First name is required' });
@@ -233,11 +242,15 @@ router.post('/register', async (req, res, next) => {
         role: resolvedRole,
         ageGroup: ageGroup ?? 'beginner',
         avatarId: avatarId ?? null,
+        dateOfBirth: dateOfBirth || studentProfileData?.dateOfBirth || null,
         emailVerified: autoVerify,
       }, { transaction: t });
 
       if (studentProfileData) {
         await StudentProfile.create({ ...studentProfileData, userId: created.id }, { transaction: t });
+        // A registration that already carried the full profile has nothing
+        // left to onboard, so it's complete on arrival.
+        await created.update({ onboardingCompletedAt: new Date() }, { transaction: t });
       }
 
       return created;
@@ -357,6 +370,46 @@ router.post('/refresh', async (req, res, next) => {
   } catch (err) {
     res.clearCookie('refreshToken', { path: '/api/auth' });
     return res.status(401).json({ message: 'Invalid refresh token' });
+  }
+});
+
+/**
+ * Completes onboarding: the child-registration details that used to be part
+ * of signup, now collected after the student's first payment.
+ *
+ * Validated by exactly the same `validateStudentProfile` the old stepper went
+ * through, so a profile created here is indistinguishable from one created at
+ * registration. Idempotent in the sense that it refuses a second submission
+ * rather than quietly creating a duplicate — StudentProfile.userId is unique,
+ * and a 409 is a clearer answer than a constraint violation.
+ */
+router.post('/me/onboarding', authenticate, async (req, res, next) => {
+  try {
+    if (req.user.role !== 'student') {
+      return res.status(403).json({ message: 'Only student accounts have an onboarding profile' });
+    }
+
+    const user = await User.findByPk(req.user.id);
+    if (!user) {
+      return res.status(404).json({ message: 'User not found' });
+    }
+    if (user.onboardingCompletedAt) {
+      return res.status(409).json({ message: 'Onboarding is already complete' });
+    }
+
+    const result = validateStudentProfile(req.body);
+    if (!result.valid) {
+      return res.status(400).json({ message: result.message });
+    }
+
+    await sequelize.transaction(async (t) => {
+      await StudentProfile.create({ ...result.data, userId: user.id }, { transaction: t });
+      await user.update({ onboardingCompletedAt: new Date() }, { transaction: t });
+    });
+
+    res.json(toUserResponse(await user.reload()));
+  } catch (err) {
+    next(err);
   }
 });
 

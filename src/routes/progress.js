@@ -95,6 +95,16 @@ router.get('/submissions', async (req, res, next) => {
   }
 });
 
+/** The leaderboard for whoever is asking, ranked within their own age group. */
+router.get('/leaderboard', async (req, res, next) => {
+  try {
+    const range = ['week', 'month', 'all'].includes(req.query.range) ? req.query.range : 'all';
+    res.json(await studentProgressService.getLeaderboard(req.user.id, { range }));
+  } catch (err) {
+    next(err);
+  }
+});
+
 router.get('/rewards/totals', async (req, res, next) => {
   try {
     const userId = resolveTargetUserId(req);
