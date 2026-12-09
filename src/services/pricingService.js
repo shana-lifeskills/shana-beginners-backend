@@ -1,25 +1,27 @@
-const { AppSetting } = require('../models');
+const { AppSetting, SubscriptionPlan } = require('../models');
 
 /**
- * The single owner of what each plan costs.
+ * Prices for the one-off products — the things that are NOT subscription
+ * plans.
  *
- * Prices live in AppSettings so an admin can change them from the portal, and
- * fall back to the env constants that used to hold them — so an untouched
- * install behaves exactly as before, and a price that has never been edited
- * still tracks its env value.
+ * A subscription's price is a column on its SubscriptionPlan row and is
+ * edited through planService. It is deliberately not mirrored here: this
+ * service used to carry monthly/quarterly/semiannual/annual keys as well,
+ * and because paymentService resolves a plan's amount from the plan row,
+ * those keys were dead. An admin could edit the monthly price, watch it
+ * save, and still be charging the old amount — a saved setting that changes
+ * nothing is worse than no setting at all.
  *
- * Discount percentages are deliberately NOT stored. They're derived from the
- * monthly rate every time they're shown, which makes it impossible for a
- * "save 20%" badge to disagree with the amount actually charged — the exact
- * mismatch that produced the wrong GH₵999 figure on the checkout screen.
+ * So there is exactly one place to change any given price: a plan's price
+ * lives on the plan, a one-off's price lives here.
+ *
+ * Discount percentages are still never stored. They're derived from the
+ * shortest plan's rate every time they're shown, which makes it impossible
+ * for a "save 20%" badge to disagree with the amount actually charged.
  */
 
 /** key → env var it falls back to, and the default if neither is set. */
 const PRICE_KEYS = {
-  monthly: { env: 'MONTHLY_ACCESS_AMOUNT_PESEWAS', fallback: 39900 },
-  quarterly: { env: 'QUARTERLY_ACCESS_AMOUNT_PESEWAS', fallback: 95700 },
-  semiannual: { env: 'SEMIANNUAL_ACCESS_AMOUNT_PESEWAS', fallback: 167500 },
-  annual: { env: 'ANNUAL_ACCESS_AMOUNT_PESEWAS', fallback: 287200 },
   bundle: { env: 'BUNDLE_ACCESS_AMOUNT_PESEWAS', fallback: 99900 },
 };
 
@@ -87,6 +89,15 @@ class PricingService {
     const validated = [];
     for (const [key, raw] of entries) {
       if (!PRICE_KEYS[key]) {
+        // Point a caller at the right place rather than silently storing a
+        // setting nothing reads. This is the failure the plan keys used to
+        // cause: the write succeeded and the charge never changed.
+        if (await SubscriptionPlan.findByPk(key)) {
+          throw Object.assign(
+            new Error(`"${key}" is a subscription plan — change its price on the plan itself, not here`),
+            { status: 400 }
+          );
+        }
         throw Object.assign(new Error(`Unknown price "${key}"`), { status: 400 });
       }
       const value = Number(raw);
@@ -111,6 +122,12 @@ class PricingService {
   /** Puts a price back on its env default by deleting the stored override. */
   async resetPrice(key) {
     if (!PRICE_KEYS[key]) {
+      if (await SubscriptionPlan.findByPk(key)) {
+        throw Object.assign(
+          new Error(`"${key}" is a subscription plan — change its price on the plan itself, not here`),
+          { status: 400 }
+        );
+      }
       throw Object.assign(new Error(`Unknown price "${key}"`), { status: 400 });
     }
     await AppSetting.destroy({ where: { key: `${SETTING_PREFIX}${key}` } });
