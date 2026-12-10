@@ -1,10 +1,10 @@
 {
-  "exportedAt": "2026-11-25T08:07:50.378Z",
-  "source": "shana-e-learning-beginners@471c441+uncommitted",
+  "exportedAt": "2026-12-10T20:08:09.438Z",
+  "source": "shana-e-learning-beginners@aceac23+uncommitted",
   "counts": {
-    "modules": 54,
-    "lessons": 189,
-    "exercises": 983
+    "modules": 64,
+    "lessons": 199,
+    "exercises": 993
   },
   "modules": [
     {
@@ -4529,6 +4529,786 @@
                 }
               ],
               "parentNote": "Parents: say the pattern out loud together — red, blue, red, blue — to hear the rhythm.",
+              "completeLabel": "Finish Game 🎉"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "module-hot-cold-game",
+      "title": "Hot or Cold?",
+      "description": "Pop each thing into the bin where it belongs — steamy hot or chilly cold!",
+      "themeColor": "#FF6B6B",
+      "icon": "🌡️",
+      "category": "game",
+      "ageGroup": "beginner",
+      "lessons": [
+        {
+          "id": "hot-cold-game-lesson-1",
+          "title": "Sort the Temperatures",
+          "order": 1,
+          "week": 1,
+          "exercises": [
+            {
+              "id": "hot-cold-game-1",
+              "type": "sorting-game",
+              "order": 1,
+              "prompt": "Hot or Cold?",
+              "title": "Hot or Cold?",
+              "badgeIcon": "🎮",
+              "badge": "Sorting Game",
+              "focusIcon": "🌡️",
+              "focusHeading": "Warm Things and Cool Things",
+              "focusPoints": [
+                "Hot things steam, sizzle or shine",
+                "Cold things freeze, chill or shiver"
+              ],
+              "instruction": "Drag each thing into the right bin!",
+              "items": [
+                {
+                  "id": "sun",
+                  "label": "The Sun ☀️",
+                  "correctBinId": "hot"
+                },
+                {
+                  "id": "icecream",
+                  "label": "Ice Cream 🍦",
+                  "correctBinId": "cold"
+                },
+                {
+                  "id": "soup",
+                  "label": "Hot Soup 🍲",
+                  "correctBinId": "hot"
+                },
+                {
+                  "id": "snowman",
+                  "label": "Snowman ⛄",
+                  "correctBinId": "cold"
+                },
+                {
+                  "id": "fire",
+                  "label": "Campfire 🔥",
+                  "correctBinId": "hot"
+                },
+                {
+                  "id": "icecube",
+                  "label": "Ice Cube 🧊",
+                  "correctBinId": "cold"
+                }
+              ],
+              "bins": [
+                {
+                  "id": "hot",
+                  "icon": "🔥",
+                  "label": "Hot",
+                  "variant": "positive"
+                },
+                {
+                  "id": "cold",
+                  "icon": "❄️",
+                  "label": "Cold",
+                  "variant": "positive"
+                }
+              ],
+              "feedbackText": "Brilliant! You sorted every single one.",
+              "parentNote": "Parents: ask your child to name one hot thing and one cold thing in your kitchen.",
+              "continueLabel": "Finish Game 🎉"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "module-kind-unkind-game",
+      "title": "Kind or Unkind?",
+      "description": "Put each action where it belongs — kind things grow friendships, unkind things break them.",
+      "themeColor": "#B983FF",
+      "icon": "💜",
+      "category": "game",
+      "ageGroup": "beginner",
+      "lessons": [
+        {
+          "id": "kind-unkind-game-lesson-1",
+          "title": "Sort the Actions",
+          "order": 1,
+          "week": 1,
+          "exercises": [
+            {
+              "id": "kind-unkind-game-1",
+              "type": "place-sort-game",
+              "order": 1,
+              "prompt": "Kind or Unkind?",
+              "title": "Kind or Unkind?",
+              "subtitle": "Tap an action, then tap where it belongs.",
+              "items": [
+                {
+                  "id": "share",
+                  "icon": "🤝",
+                  "label": "Sharing your snack",
+                  "correctZoneId": "kind"
+                },
+                {
+                  "id": "push",
+                  "icon": "😠",
+                  "label": "Pushing in line",
+                  "correctZoneId": "unkind"
+                },
+                {
+                  "id": "help",
+                  "icon": "🧹",
+                  "label": "Helping tidy up",
+                  "correctZoneId": "kind"
+                },
+                {
+                  "id": "laugh",
+                  "icon": "🙊",
+                  "label": "Laughing at a mistake",
+                  "correctZoneId": "unkind"
+                },
+                {
+                  "id": "listen",
+                  "icon": "👂",
+                  "label": "Listening to a friend",
+                  "correctZoneId": "kind"
+                },
+                {
+                  "id": "grab",
+                  "icon": "✋",
+                  "label": "Grabbing a toy",
+                  "correctZoneId": "unkind"
+                }
+              ],
+              "zones": [
+                {
+                  "id": "kind",
+                  "icon": "💜",
+                  "label": "Kind",
+                  "variant": "positive"
+                },
+                {
+                  "id": "unkind",
+                  "icon": "💔",
+                  "label": "Unkind",
+                  "variant": "negative"
+                }
+              ],
+              "playAgainLabel": "Play Again 🔁",
+              "continueLabel": "Finish Game 🎉"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "module-snack-speller-game",
+      "title": "Snack Speller",
+      "description": "Look at the picture, then build the word letter by letter.",
+      "themeColor": "#FFB703",
+      "icon": "🍎",
+      "category": "game",
+      "ageGroup": "beginner",
+      "lessons": [
+        {
+          "id": "snack-speller-game-lesson-1",
+          "title": "Build the Snack Words",
+          "order": 1,
+          "week": 1,
+          "exercises": [
+            {
+              "id": "snack-speller-game-1",
+              "type": "word-builder-game",
+              "order": 1,
+              "prompt": "Snack Speller",
+              "title": "Snack Speller",
+              "intro": "Tap the letters in order to spell what you see!",
+              "rounds": [
+                {
+                  "id": "snack-apple",
+                  "word": "APPLE",
+                  "icon": "🍎",
+                  "hint": "Red, round and crunchy"
+                },
+                {
+                  "id": "snack-bread",
+                  "word": "BREAD",
+                  "icon": "🍞",
+                  "hint": "You can make toast with it"
+                },
+                {
+                  "id": "snack-mango",
+                  "word": "MANGO",
+                  "icon": "🥭",
+                  "hint": "Sweet, juicy and golden inside"
+                },
+                {
+                  "id": "snack-water",
+                  "word": "WATER",
+                  "icon": "💧",
+                  "hint": "The best thing to drink"
+                }
+              ],
+              "parentNote": "Parents: say each word out loud together before your child builds it.",
+              "completeLabel": "Finish Game 🎉"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "module-which-different-game",
+      "title": "Which One's Different?",
+      "description": "Three belong together and one does not. Can you spot it?",
+      "themeColor": "#06D6A0",
+      "icon": "🔍",
+      "category": "game",
+      "ageGroup": "beginner",
+      "lessons": [
+        {
+          "id": "which-different-game-lesson-1",
+          "title": "Spot the Odd One",
+          "order": 1,
+          "week": 1,
+          "exercises": [
+            {
+              "id": "which-different-game-1",
+              "type": "odd-one-out-game",
+              "order": 1,
+              "prompt": "Which One's Different?",
+              "title": "Which One's Different?",
+              "intro": "Look carefully, then tap the one that does not belong.",
+              "rounds": [
+                {
+                  "id": "round-animals",
+                  "question": "Which one is not an animal?",
+                  "options": [
+                    {
+                      "id": "dog",
+                      "icon": "🐶",
+                      "label": "Dog"
+                    },
+                    {
+                      "id": "cat",
+                      "icon": "🐱",
+                      "label": "Cat"
+                    },
+                    {
+                      "id": "chair",
+                      "icon": "🪑",
+                      "label": "Chair"
+                    },
+                    {
+                      "id": "bird",
+                      "icon": "🐦",
+                      "label": "Bird"
+                    }
+                  ],
+                  "oddOptionId": "chair",
+                  "because": "A chair is furniture. The others are all animals!"
+                },
+                {
+                  "id": "round-fruit",
+                  "question": "Which one is not a fruit?",
+                  "options": [
+                    {
+                      "id": "banana",
+                      "icon": "🍌",
+                      "label": "Banana"
+                    },
+                    {
+                      "id": "carrot",
+                      "icon": "🥕",
+                      "label": "Carrot"
+                    },
+                    {
+                      "id": "orange",
+                      "icon": "🍊",
+                      "label": "Orange"
+                    },
+                    {
+                      "id": "grapes",
+                      "icon": "🍇",
+                      "label": "Grapes"
+                    }
+                  ],
+                  "oddOptionId": "carrot",
+                  "because": "A carrot is a vegetable. The others are fruits!"
+                },
+                {
+                  "id": "round-weather",
+                  "question": "Which one is not weather?",
+                  "options": [
+                    {
+                      "id": "rain",
+                      "icon": "🌧️",
+                      "label": "Rain"
+                    },
+                    {
+                      "id": "snow",
+                      "icon": "🌨️",
+                      "label": "Snow"
+                    },
+                    {
+                      "id": "shoe",
+                      "icon": "👟",
+                      "label": "Shoe"
+                    },
+                    {
+                      "id": "wind",
+                      "icon": "💨",
+                      "label": "Wind"
+                    }
+                  ],
+                  "oddOptionId": "shoe",
+                  "because": "A shoe is something you wear. The others happen in the sky!"
+                }
+              ],
+              "parentNote": "Parents: ask your child to explain why before you confirm the answer.",
+              "completeLabel": "Finish Game 🎉"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "module-focus-sort-game",
+      "title": "Focus or Distraction?",
+      "description": "Sort what helps you concentrate from what pulls your attention away.",
+      "themeColor": "#3A86FF",
+      "icon": "🎯",
+      "category": "game",
+      "ageGroup": "advanced",
+      "lessons": [
+        {
+          "id": "focus-sort-game-lesson-1",
+          "title": "Sort Your Study Habits",
+          "order": 1,
+          "week": 1,
+          "exercises": [
+            {
+              "id": "focus-sort-game-1",
+              "type": "sorting-game",
+              "order": 1,
+              "prompt": "Focus or Distraction?",
+              "title": "Focus or Distraction?",
+              "badgeIcon": "🎮",
+              "badge": "Sorting Game",
+              "focusIcon": "🎯",
+              "focusHeading": "What Protects Your Attention",
+              "focusPoints": [
+                "Focus habits make the work easier to start",
+                "Distractions cost you time you never notice losing"
+              ],
+              "instruction": "Drag each habit into the right bin.",
+              "items": [
+                {
+                  "id": "phone-away",
+                  "label": "Phone in another room 📵",
+                  "correctBinId": "focus"
+                },
+                {
+                  "id": "notifications",
+                  "label": "Notifications buzzing 🔔",
+                  "correctBinId": "distraction"
+                },
+                {
+                  "id": "plan-first",
+                  "label": "Writing a short plan 📝",
+                  "correctBinId": "focus"
+                },
+                {
+                  "id": "tabs",
+                  "label": "Twelve tabs open 🪟",
+                  "correctBinId": "distraction"
+                },
+                {
+                  "id": "water",
+                  "label": "Water on the desk 💧",
+                  "correctBinId": "focus"
+                },
+                {
+                  "id": "scrolling",
+                  "label": "Quick scroll between questions 📱",
+                  "correctBinId": "distraction"
+                }
+              ],
+              "bins": [
+                {
+                  "id": "focus",
+                  "icon": "🎯",
+                  "label": "Helps Focus",
+                  "variant": "positive"
+                },
+                {
+                  "id": "distraction",
+                  "icon": "🌀",
+                  "label": "Distraction",
+                  "variant": "negative"
+                }
+              ],
+              "feedbackText": "Sharp sorting. Now pick one distraction to remove tonight.",
+              "parentNote": "Parents: agree on one distraction to remove from the study space this week.",
+              "continueLabel": "Finish Game 🎉"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "module-needs-wants-game",
+      "title": "Needs or Wants?",
+      "description": "Every cedi has a job. Sort what you need from what you simply want.",
+      "themeColor": "#2A9D8F",
+      "icon": "💰",
+      "category": "game",
+      "ageGroup": "advanced",
+      "lessons": [
+        {
+          "id": "needs-wants-game-lesson-1",
+          "title": "Sort the Spending",
+          "order": 1,
+          "week": 1,
+          "exercises": [
+            {
+              "id": "needs-wants-game-1",
+              "type": "place-sort-game",
+              "order": 1,
+              "prompt": "Needs or Wants?",
+              "title": "Needs or Wants?",
+              "subtitle": "Tap an item, then tap where it belongs.",
+              "items": [
+                {
+                  "id": "school-fees",
+                  "icon": "🎓",
+                  "label": "School fees",
+                  "correctZoneId": "need"
+                },
+                {
+                  "id": "sneakers",
+                  "icon": "👟",
+                  "label": "The newest sneakers",
+                  "correctZoneId": "want"
+                },
+                {
+                  "id": "food",
+                  "icon": "🍚",
+                  "label": "Food for the week",
+                  "correctZoneId": "need"
+                },
+                {
+                  "id": "game-skin",
+                  "icon": "🎮",
+                  "label": "A skin in a game",
+                  "correctZoneId": "want"
+                },
+                {
+                  "id": "transport",
+                  "icon": "🚌",
+                  "label": "Transport to school",
+                  "correctZoneId": "need"
+                },
+                {
+                  "id": "takeaway",
+                  "icon": "🍟",
+                  "label": "Takeaway every day",
+                  "correctZoneId": "want"
+                }
+              ],
+              "zones": [
+                {
+                  "id": "need",
+                  "icon": "✅",
+                  "label": "Need",
+                  "variant": "positive"
+                },
+                {
+                  "id": "want",
+                  "icon": "✨",
+                  "label": "Want",
+                  "variant": "negative"
+                }
+              ],
+              "playAgainLabel": "Play Again 🔁",
+              "continueLabel": "Finish Game 🎉"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "module-conflict-solver-game",
+      "title": "Sort It Out",
+      "description": "Match each friendship problem with the response that actually helps.",
+      "themeColor": "#E76F51",
+      "icon": "🤝",
+      "category": "game",
+      "ageGroup": "advanced",
+      "lessons": [
+        {
+          "id": "conflict-solver-game-lesson-1",
+          "title": "Match Problem to Response",
+          "order": 1,
+          "week": 1,
+          "exercises": [
+            {
+              "id": "conflict-solver-game-1",
+              "type": "solution-match-game",
+              "order": 1,
+              "prompt": "Sort It Out",
+              "title": "Sort It Out",
+              "intro": "Tap a problem, then tap the response that helps most.",
+              "problemHeading": "The Problem",
+              "solutionHeading": "The Response",
+              "pairs": [
+                {
+                  "id": "pair-left-out",
+                  "problem": "Your friend left you out of a plan.",
+                  "solution": "Tell them how it felt, calmly, instead of going quiet."
+                },
+                {
+                  "id": "pair-rumour",
+                  "problem": "Someone repeated a rumour about you.",
+                  "solution": "Go to the person directly before telling anyone else."
+                },
+                {
+                  "id": "pair-borrowed",
+                  "problem": "A friend keeps borrowing and not returning things.",
+                  "solution": "Say yes only when you are fine losing it, and ask for the last one back."
+                },
+                {
+                  "id": "pair-snapped",
+                  "problem": "You snapped at a friend when you were tired.",
+                  "solution": "Apologise for the snap without explaining it away."
+                }
+              ],
+              "parentNote": "Parents: ask which of these has happened recently and what they tried.",
+              "completeLabel": "Finish Game 🎉"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "module-study-steps-game",
+      "title": "In What Order?",
+      "description": "Drag the steps into the order that actually works.",
+      "themeColor": "#8338EC",
+      "icon": "🪜",
+      "category": "game",
+      "ageGroup": "advanced",
+      "lessons": [
+        {
+          "id": "study-steps-game-lesson-1",
+          "title": "Put It In Order",
+          "order": 1,
+          "week": 1,
+          "exercises": [
+            {
+              "id": "study-steps-game-1",
+              "type": "sequence-order-game",
+              "order": 1,
+              "prompt": "In What Order?",
+              "title": "In What Order?",
+              "intro": "Drag each step into the order that makes it work.",
+              "questions": [
+                {
+                  "id": "seq-homework",
+                  "title": "Finishing Homework Without Panic",
+                  "steps": [
+                    "Write down everything that is due",
+                    "Put the hardest task first",
+                    "Clear the desk and silence the phone",
+                    "Work in one short block, then rest",
+                    "Check it over before packing it away"
+                  ]
+                },
+                {
+                  "id": "seq-apology",
+                  "title": "Making a Real Apology",
+                  "steps": [
+                    "Notice what you actually did",
+                    "Say sorry for that exact thing",
+                    "Listen without defending yourself",
+                    "Ask what would make it right",
+                    "Change the thing next time"
+                  ]
+                },
+                {
+                  "id": "seq-saving",
+                  "title": "Saving For Something Big",
+                  "steps": [
+                    "Decide exactly what you are saving for",
+                    "Find out what it costs",
+                    "Work out how much to keep each week",
+                    "Put it somewhere you cannot easily reach",
+                    "Check your progress every week"
+                  ]
+                }
+              ],
+              "parentNote": "Parents: ask which step they usually skip, and why.",
+              "completeLabel": "Finish Game 🎉"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "module-word-power-game",
+      "title": "Word Power",
+      "description": "Unscramble the letters and build words worth knowing.",
+      "themeColor": "#FB5607",
+      "icon": "🔤",
+      "category": "game",
+      "ageGroup": "advanced",
+      "lessons": [
+        {
+          "id": "word-power-game-lesson-1",
+          "title": "Build the Words",
+          "order": 1,
+          "week": 1,
+          "exercises": [
+            {
+              "id": "word-power-game-1",
+              "type": "word-builder-game",
+              "order": 1,
+              "prompt": "Word Power",
+              "title": "Word Power",
+              "intro": "Tap the letters in order to build each word.",
+              "rounds": [
+                {
+                  "id": "wp-respect",
+                  "word": "RESPECT",
+                  "hint": "Treating someone as though they matter",
+                  "distractors": [
+                    "A",
+                    "L"
+                  ]
+                },
+                {
+                  "id": "wp-budget",
+                  "word": "BUDGET",
+                  "hint": "A plan for where your money goes",
+                  "distractors": [
+                    "R",
+                    "S"
+                  ]
+                },
+                {
+                  "id": "wp-honest",
+                  "word": "HONEST",
+                  "hint": "Telling the truth even when it costs you",
+                  "distractors": [
+                    "P",
+                    "I"
+                  ]
+                },
+                {
+                  "id": "wp-patient",
+                  "word": "PATIENT",
+                  "hint": "Able to wait without losing your temper",
+                  "distractors": [
+                    "M",
+                    "K"
+                  ]
+                }
+              ],
+              "parentNote": "Parents: ask them to use one of these words in a sentence about this week.",
+              "completeLabel": "Finish Game 🎉"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "module-logic-patterns-game",
+      "title": "Logic Patterns",
+      "description": "Work out the rule, then fill the gap.",
+      "themeColor": "#118AB2",
+      "icon": "🧩",
+      "category": "game",
+      "ageGroup": "advanced",
+      "lessons": [
+        {
+          "id": "logic-patterns-game-lesson-1",
+          "title": "Find the Rule",
+          "order": 1,
+          "week": 1,
+          "exercises": [
+            {
+              "id": "logic-patterns-game-1",
+              "type": "pattern-complete-game",
+              "order": 1,
+              "prompt": "Logic Patterns",
+              "title": "Logic Patterns",
+              "intro": "Spot the rule, then tap what belongs in the gap.",
+              "rounds": [
+                {
+                  "id": "lp-1",
+                  "sequence": [
+                    "🔺",
+                    "🔺",
+                    "🔵",
+                    "🔺",
+                    "🔺",
+                    null
+                  ],
+                  "answer": "🔵",
+                  "options": [
+                    "🔵",
+                    "🔺",
+                    "🟩"
+                  ]
+                },
+                {
+                  "id": "lp-2",
+                  "sequence": [
+                    "1️⃣",
+                    "3️⃣",
+                    "5️⃣",
+                    "7️⃣",
+                    null
+                  ],
+                  "answer": "9️⃣",
+                  "options": [
+                    "8️⃣",
+                    "9️⃣",
+                    "6️⃣"
+                  ]
+                },
+                {
+                  "id": "lp-3",
+                  "sequence": [
+                    "🌑",
+                    "🌓",
+                    "🌕",
+                    "🌓",
+                    null
+                  ],
+                  "answer": "🌑",
+                  "options": [
+                    "🌕",
+                    "🌑",
+                    "🌓"
+                  ]
+                },
+                {
+                  "id": "lp-4",
+                  "sequence": [
+                    "🟥",
+                    "🟧",
+                    "🟨",
+                    "🟩",
+                    null
+                  ],
+                  "answer": "🟦",
+                  "options": [
+                    "🟦",
+                    "🟥",
+                    "🟪"
+                  ]
+                }
+              ],
+              "parentNote": "Parents: ask them to say the rule out loud before tapping.",
               "completeLabel": "Finish Game 🎉"
             }
           ]

@@ -5,6 +5,7 @@ const paystackClient = require('./paystackClient');
 const levelService = require('./levelService');
 const pricingService = require('./pricingService');
 const planService = require('./planService');
+const gameAccessService = require('./gameAccessService');
 
 /** Every plan price now comes from pricingService — admin-set in the portal,
  *  falling back to the same env vars that used to be read here directly.
@@ -456,6 +457,18 @@ class PaymentService {
       },
       attributes: ['kind', 'bundleModuleIds'],
     });
+
+    // The free games are open to everyone, paid or not, so they show as
+    // playable rather than locked on a brand-new account.
+    for (const id of await gameAccessService.freeGameIds(user?.ageGroup)) moduleIds.add(id);
+
+    // Any live subscription opens the whole arcade. Games are not part of a
+    // limited plan's module allowance — a child picking 3 modules shouldn't
+    // have to spend one of them on a game — so this is deliberately keyed on
+    // having a subscription at all rather than on the plan's size.
+    if (activeSubscriptions.length > 0) {
+      for (const id of await gameAccessService.allGameIds(user?.ageGroup)) moduleIds.add(id);
+    }
 
     // A plan with no module count opens everything the student can reach.
     // A limited plan opens only the modules chosen when it was bought — and

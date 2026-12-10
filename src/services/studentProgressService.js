@@ -13,6 +13,7 @@ const {
   User,
 } = require('../models');
 const levelService = require('./levelService');
+const gameAccessService = require('./gameAccessService');
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -31,13 +32,14 @@ async function assertModule(moduleId, { activeOnly }) {
   return mod;
 }
 
-/** Pay-as-you-go gate: games are always free; every other module needs a
+/** Pay-as-you-go gate: the first few games in each age group are free (see
+ *  gameAccessService); every other module, games included, needs a
  *  successful Payment row for this exact student + module (directly, via a
- *  bundle, or via an active annual subscription — see paymentService's
+ *  bundle, or via an active subscription — see paymentService's
  *  getUnlockedModuleIds). Enforced here (not just hidden behind a lock icon
  *  in the UI) so the API itself can't be called directly to skip payment. */
 async function assertPaidFor(userId, mod, { allowGrace = true } = {}) {
-  if (mod.category === 'game') return;
+  if (await gameAccessService.isFreeGame(mod)) return;
   // Required lazily, not at module load time, to avoid a circular require —
   // paymentService itself doesn't depend on studentProgressService.
   const paymentService = require('./paymentService');
