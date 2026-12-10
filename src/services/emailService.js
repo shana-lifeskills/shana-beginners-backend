@@ -35,7 +35,7 @@ async function sendEmail({ to, subject, text, html, logLabel }) {
   const resend = getResendClient();
   if (!resend) {
     console.log(`[emailService] RESEND_API_KEY not set — ${logLabel} for ${to}:\n  ${text}`);
-    return;
+    return { sent: false, reason: 'RESEND_API_KEY not set' };
   }
 
   const { data, error } = await resend.emails.send({
@@ -52,13 +52,22 @@ async function sendEmail({ to, subject, text, html, logLabel }) {
 
   if (error) {
     console.error(`[emailService] Resend failed to send ${logLabel} to ${to}:`, error);
-    return;
+    return { sent: false, reason: error.message || 'Resend rejected the message' };
   }
 
   // Logged on every successful call (not just failures) so "did it actually
   // send?" is answerable from the server log instead of guessed at — the
   // id can be cross-checked against the Resend dashboard's activity log.
   console.log(`[emailService] Resend accepted ${logLabel} for ${to} — id ${data?.id}`);
+  return { sent: true, id: data?.id };
+}
+
+/** Names reach these templates from an admin-filled form, so escape rather
+ *  than trusting them inside markup. */
+function escapeHtml(value) {
+  return String(value ?? '').replace(/[&<>"']/g, (c) => (
+    { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
+  ));
 }
 
 /** Sends the "verify your email" message. */
@@ -129,4 +138,39 @@ async function sendSubscriptionReminderEmail(user, options) {
   });
 }
 
-module.exports = { sendVerificationEmail, sendSubscriptionReminderEmail };
+/**
+ * Sends a new staff member their temporary password.
+ *
+ * Returns whether it actually sent, because the back office shows the
+ * password on screen as a fallback: if delivery is not configured or Resend
+ * rejects it, the admin still has to be able to hand the credential over.
+ */
+async function sendStaffInviteEmail(user, { tempPassword, loginUrl, roleLabel }) {
+  const name = escapeHtml(user.firstName);
+  const pw = escapeHtml(tempPassword);
+  const url = escapeHtml(loginUrl);
+
+  return sendEmail({
+    to: user.email,
+    subject: 'Your ShanaLifeSkills staff account',
+    text: `Hi ${user.firstName},\n\n`
+      + `A ${roleLabel} account has been created for you on ShanaLifeSkills.\n\n`
+      + `Sign in at: ${loginUrl}\n`
+      + `Email: ${user.email}\n`
+      + `Temporary password: ${tempPassword}\n\n`
+      + `You will be asked to choose your own password the first time you sign in. `
+      + `This temporary one stops working at that point.\n\n`
+      + `If you were not expecting this, please tell your Shana admin.`,
+    html: `<p>Hi ${name},</p>`
+      + `<p>A <strong>${escapeHtml(roleLabel)}</strong> account has been created for you on ShanaLifeSkills.</p>`
+      + `<p><a href="${url}">Sign in here</a></p>`
+      + `<p>Email: <strong>${escapeHtml(user.email)}</strong><br>`
+      + `Temporary password: <strong>${pw}</strong></p>`
+      + `<p>You will be asked to choose your own password the first time you sign in. `
+      + `This temporary one stops working at that point.</p>`
+      + `<p>If you were not expecting this, please tell your Shana admin.</p>`,
+    logLabel: 'staff invite email',
+  });
+}
+
+module.exports = { sendVerificationEmail, sendSubscriptionReminderEmail, sendStaffInviteEmail };

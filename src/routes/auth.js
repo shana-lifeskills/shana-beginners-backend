@@ -1,7 +1,7 @@
 const router = require('express').Router();
 const jwt = require('jsonwebtoken');
 const { User, StudentProfile, sequelize } = require('../models');
-const { authenticate } = require('../middleware/auth');
+const { authenticate, authenticatePendingPasswordChange } = require('../middleware/auth');
 const { isValidEmail, isValidGhanaPhone, validatePassword } = require('../utils/validation');
 const { toUserResponse, touchStreak, AGE_GROUPS, AVATAR_IDS } = require('../utils/userResponse');
 const { sendVerificationEmail } = require('../services/emailService');
@@ -118,7 +118,10 @@ const STAFF_ROLES = ['admin', 'instructor'];
 
 function generateAccessToken(user) {
   return jwt.sign(
-    { id: user.id, email: user.email, role: user.role },
+    // mustChangePassword travels in the token so the middleware can gate
+    // every request without a database round-trip. Changing the password
+    // mints a new token without it.
+    { id: user.id, email: user.email, role: user.role, mustChangePassword: user.mustChangePassword },
     process.env.JWT_SECRET,
     { expiresIn: ACCESS_TOKEN_EXPIRY }
   );
@@ -293,6 +296,15 @@ router.get('/verify-email', async (req, res, next) => {
     if (!user) {
       return res.status(404).json({ message: 'Account not found' });
     }
+    if (!user.isActive) {
+      // Deliberately not "wrong password": the account exists and the
+      // credentials were right, and telling them so is what stops a former
+      // trainer filing a bug about a password that suddenly broke.
+      return res.status(403).json({
+        message: 'This account has been deactivated. Contact your Shana admin.',
+        code: 'ACCOUNT_DEACTIVATED',
+      });
+    }
     if (!user.emailVerified) {
       await user.update({ emailVerified: true });
     }
@@ -325,6 +337,15 @@ router.post('/login', async (req, res, next) => {
     const user = await User.findOne({ where: { email: emailNorm } });
     if (!user || !(await user.validatePassword(password))) {
       return res.status(401).json({ message: 'Invalid email or password' });
+    }
+    if (!user.isActive) {
+      // Deliberately not "wrong password": the account exists and the
+      // credentials were right, and telling them so is what stops a former
+      // trainer filing a bug about a password that suddenly broke.
+      return res.status(403).json({
+        message: 'This account has been deactivated. Contact your Shana admin.',
+        code: 'ACCOUNT_DEACTIVATED',
+      });
     }
     if (!user.emailVerified) {
       // Correct credentials, but the account is locked out of signing in
@@ -413,7 +434,57 @@ router.post('/me/onboarding', authenticate, async (req, res, next) => {
   }
 });
 
-router.post('/logout', authenticate, async (req, res) => {
+/**
+ * Changes the signed-in user's own password. The only way a password is ever
+ * replaced — there is no admin-sets-a-password path, because a password an
+ * admin knows is not the owner's.
+ *
+ * Open to anyone signed in, including an account still holding a temporary
+ * password: this is the route that clears that state. The current password
+ * is required even then, so a stolen token alone cannot seize the account.
+ */
+router.post('/change-password', authenticatePendingPasswordChange, async (req, res, next) => {
+  try {
+    const { currentPassword, newPassword } = req.body ?? {};
+
+    const user = await User.findByPk(req.user.id);
+    if (!user) {
+      return res.status(404).json({ message: 'User not found' });
+    }
+    // A token outlives a deactivation, so re-check rather than trusting it.
+    if (!user.isActive) {
+      return res.status(403).json({ message: 'This account has been deactivated.', code: 'ACCOUNT_DEACTIVATED' });
+    }
+
+    if (typeof currentPassword !== 'string' || !(await user.validatePassword(currentPassword))) {
+      return res.status(401).json({ message: 'Current password is incorrect' });
+    }
+
+    const check = validatePassword(newPassword);
+    if (!check.valid) {
+      return res.status(400).json({ message: check.message });
+    }
+    if (newPassword === currentPassword) {
+      // Otherwise a temporary password could be "changed" to itself and the
+      // handover would be recorded as done while the admin still knows it.
+      return res.status(400).json({ message: 'New password must be different from the current one' });
+    }
+
+    // The beforeUpdate hook hashes this; it is never stored as given.
+    await user.update({ password: newPassword, mustChangePassword: false });
+
+    // Re-issue: the old token still carries mustChangePassword and would keep
+    // being refused by the gate.
+    const accessToken = generateAccessToken(user);
+    setRefreshTokenCookie(res, generateRefreshToken(user));
+
+    res.json({ accessToken, user: toUserResponse(user) });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.post('/logout', authenticatePendingPasswordChange, async (req, res) => {
   res.clearCookie('refreshToken', {
     httpOnly: true,
     secure: process.env.NODE_ENV === 'production',

@@ -26,6 +26,12 @@ function toUserResponse(user) {
     /** Prefills the onboarding form, so a date given at signup isn't asked twice. */
     dateOfBirth: user.dateOfBirth ?? null,
     emailVerified: user.emailVerified,
+    /** False once the account has been deactivated — staff who have left. */
+    isActive: user.isActive,
+    /** True while the account is still on the temporary password it was
+     *  created with. The app routes straight to the change-password screen
+     *  on it, and the API refuses everything else. */
+    mustChangePassword: user.mustChangePassword,
     ageGroup: user.ageGroup,
     avatarId: user.avatarId ?? null,
     avatarUrl: user.avatarUrl ?? null,

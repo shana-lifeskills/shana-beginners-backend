@@ -1,12 +1,14 @@
 const router = require('express').Router();
 const { User } = require('../models');
-const { authenticate } = require('../middleware/auth');
+const { authenticate, authenticatePendingPasswordChange } = require('../middleware/auth');
 const { toUserResponse, AVATAR_IDS, AGE_GROUPS } = require('../utils/userResponse');
 
 // A profile photo is a data URL; cap it so one upload can't bloat every user fetch.
 const MAX_AVATAR_URL_LENGTH = 2 * 1024 * 1024;
 
-router.get('/me', authenticate, async (req, res, next) => {
+// Reachable while a password change is pending: the app needs to know who
+// it is showing the change-password screen to.
+router.get('/me', authenticatePendingPasswordChange, async (req, res, next) => {
   try {
     const user = await User.findByPk(req.user.id);
     if (!user) {

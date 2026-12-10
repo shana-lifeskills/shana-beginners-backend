@@ -90,10 +90,34 @@ const User = sequelize.define('User', {
     type: DataTypes.DATE,
     allowNull: true,
   },
+  /** Staff who leave are deactivated, not deleted: their ids are named by
+   *  recorded payments, created tasks and module assignments, and removing
+   *  the row would erase who did what. Login is refused instead. */
+  isActive: {
+    type: DataTypes.BOOLEAN,
+    allowNull: false,
+    defaultValue: true,
+  },
+  /** True while an account is still on the temporary password whoever
+   *  created it has seen. Everything but changing that password is refused
+   *  until the owner replaces it. */
+  mustChangePassword: {
+    type: DataTypes.BOOLEAN,
+    allowNull: false,
+    defaultValue: false,
+  },
 }, {
   hooks: {
     beforeCreate: async (user) => {
       user.password = await bcrypt.hash(user.password, 12);
+    },
+    // Without this, any update that touches `password` would store it in
+    // plain text: beforeCreate only fires on insert. Guarded on changed()
+    // so an ordinary profile save doesn't re-hash the existing hash.
+    beforeUpdate: async (user) => {
+      if (user.changed('password')) {
+        user.password = await bcrypt.hash(user.password, 12);
+      }
     },
   },
 });
