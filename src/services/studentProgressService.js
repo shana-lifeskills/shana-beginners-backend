@@ -20,6 +20,52 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 const httpError = (status, message) => Object.assign(new Error(message), { status });
 
 /**
+ * Carries a personal best across replays of a timed quiz.
+ *
+ * There is one submission row per (student, exercise) and it is overwritten
+ * on every attempt, so a best score has to be merged here rather than read
+ * from history — and it has to be merged on the SERVER: the client knows
+ * only the run it just played, and letting it post its own "best" would
+ * make the figure editable by anyone with the dev tools open.
+ *
+ * Only `quiz` payloads are touched; every other submission (free-text
+ * answers, share prompts) passes through untouched.
+ */
+function mergeQuizBest(previousValues, nextValues) {
+  const next = nextValues?.quiz;
+  if (!next) return nextValues;
+
+  const previousBest = previousValues?.quiz?.best ?? null;
+  const thisRun = {
+    score: Number(next.score) || 0,
+    correct: Number(next.correct) || 0,
+    total: Number(next.total) || 0,
+    // Ties on score break on time, so a faster clean run still beats a
+    // slower one rather than being recorded as "no improvement".
+    elapsedMs: Number(next.elapsedMs) || 0,
+    playedAt: new Date().toISOString(),
+  };
+
+  const beatsPrevious =
+    !previousBest ||
+    thisRun.score > previousBest.score ||
+    (thisRun.score === previousBest.score && thisRun.elapsedMs < previousBest.elapsedMs);
+
+  return {
+    ...nextValues,
+    quiz: {
+      last: thisRun,
+      best: beatsPrevious ? thisRun : previousBest,
+      // What the results screen celebrates, and the one thing the client
+      // cannot work out on its own without being told the old best.
+      isNewBest: beatsPrevious,
+      plays: (previousValues?.quiz?.plays ?? 0) + 1,
+    },
+  };
+}
+
+
+/**
  * Rejects ids that aren't in the curriculum before anything is written, so a bad id gets
  * a clear 404/400 instead of tripping a foreign key and surfacing as a 500. Returns the
  * module row so callers that also need `category` (the pay-as-you-go check) don't query twice.
@@ -403,13 +449,77 @@ class StudentProgressService {
   async _upsertSubmission(userId, studentName, moduleId, lessonId, exerciseId, values, transaction) {
     const [submission, created] = await StudentSubmission.findOrCreate({
       where: { userId, exerciseId },
-      defaults: { studentName, moduleId, lessonId, values, submittedAt: new Date() },
+      defaults: { studentName, moduleId, lessonId, values: mergeQuizBest(null, values), submittedAt: new Date() },
       transaction,
     });
     if (!created) {
-      await submission.update({ studentName, values, submittedAt: new Date() }, { transaction });
+      await submission.update(
+        { studentName, values: mergeQuizBest(submission.values, values), submittedAt: new Date() },
+        { transaction }
+      );
     }
     return submission;
+  }
+
+  /**
+   * Records one run of a timed quiz.
+   *
+   * Deliberately separate from completeStep: a replay must not touch
+   * progress. completeStep derives status from `moduleCompleted`, so
+   * reusing it to save a score would quietly flip a finished module back to
+   * 'in-progress' every time a child played the quiz again. This writes the
+   * submission and nothing else; the player still reports completion the
+   * normal way when the student leaves the quiz.
+   */
+  async recordQuizRun(userId, moduleId, exerciseId, { lessonId, studentName, score, correct, total, elapsedMs }) {
+    if (!lessonId) throw httpError(400, 'lessonId is required');
+    const mod = await assertModule(moduleId, { activeOnly: false });
+    // Same gate as any other write: a lapsed subscription can read on, but
+    // not keep setting new scores.
+    await assertPaidFor(userId, mod, { allowGrace: false });
+    await assertStep(moduleId, lessonId, exerciseId);
+
+    // The column is NOT NULL and the quiz has no name field to fill it
+    // from, so take it from the account rather than making every caller
+    // remember to send it.
+    let name = studentName;
+    if (!name) {
+      const user = await User.findByPk(userId, { attributes: ['firstName', 'lastName'] });
+      name = user ? `${user.firstName} ${user.lastName}`.trim() : 'Student';
+    }
+
+    const submission = await this._upsertSubmission(
+      userId,
+      name,
+      moduleId,
+      lessonId,
+      exerciseId,
+      { quiz: { score, correct, total, elapsedMs } },
+      undefined
+    );
+    return submission.values?.quiz ?? null;
+  }
+
+  /**
+   * One student's own submissions for a module — what a replayable exercise
+   * reads to show a personal best before the first answer.
+   *
+   * Scoped to the caller, unlike listSubmissionsForExercise below: a quiz
+   * score is the student's own business, and a child should not open the
+   * arcade to find out they are last.
+   */
+  async listMySubmissionsForModule(userId, moduleId) {
+    if (!UUID_RE.test(userId)) return [];
+    const rows = await StudentSubmission.findAll({
+      where: { userId, moduleId },
+      attributes: ['exerciseId', 'lessonId', 'values', 'submittedAt'],
+    });
+    return rows.map((r) => ({
+      exerciseId: r.exerciseId,
+      lessonId: r.lessonId,
+      values: r.values,
+      submittedAt: r.submittedAt,
+    }));
   }
 
   /**

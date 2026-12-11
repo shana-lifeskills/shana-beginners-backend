@@ -140,6 +140,34 @@ router.get('/rewards/stars-this-week', async (req, res, next) => {
   }
 });
 
+/** Saves one run of a timed quiz. Separate from the step-complete route
+ *  because a replay must not rewrite the module's progress state. */
+router.post('/:moduleId/quiz/:exerciseId', async (req, res, next) => {
+  try {
+    const { lessonId, studentName, score, correct, total, elapsedMs } = req.body ?? {};
+    const quiz = await studentProgressService.recordQuizRun(
+      req.user.id,
+      req.params.moduleId,
+      req.params.exerciseId,
+      { lessonId, studentName, score, correct, total, elapsedMs }
+    );
+    res.json({ quiz });
+  } catch (err) {
+    next(err);
+  }
+});
+
+/** The caller's own submissions for a module — a replayable exercise reads
+ *  its personal best from here before the first answer. */
+router.get('/:moduleId/my-submissions', async (req, res, next) => {
+  try {
+    const userId = resolveTargetUserId(req);
+    res.json(await studentProgressService.listMySubmissionsForModule(userId, req.params.moduleId));
+  } catch (err) {
+    next(err);
+  }
+});
+
 router.get('/:moduleId', async (req, res, next) => {
   try {
     const userId = resolveTargetUserId(req);
