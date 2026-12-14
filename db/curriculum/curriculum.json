@@ -1,6 +1,6 @@
 {
-  "exportedAt": "2026-12-11T08:53:11.699Z",
-  "source": "shana-e-learning-beginners@807b44f+uncommitted",
+  "exportedAt": "2026-12-14T08:24:18.151Z",
+  "source": "shana-e-learning-beginners@57b671f+uncommitted",
   "counts": {
     "modules": 66,
     "lessons": 201,
@@ -3938,6 +3938,182 @@
       ]
     },
     {
+      "id": "module-quick-think-quiz",
+      "title": "Quick Think!",
+      "description": "Beat the clock! Answer fast to score more points.",
+      "themeColor": "#F2921E",
+      "icon": "⚡",
+      "category": "game",
+      "ageGroup": "beginner",
+      "lessons": [
+        {
+          "id": "quick-think-quiz-lesson-1",
+          "title": "Quick Think Round",
+          "order": 1,
+          "week": 1,
+          "exercises": [
+            {
+              "id": "quick-think-quiz-1",
+              "type": "timed-quiz",
+              "order": 1,
+              "prompt": "Quick Think!",
+              "title": "Quick Think!",
+              "intro": "Six questions, one at a time. The faster you answer, the more points you win!",
+              "secondsPerQuestion": 20,
+              "questions": [
+                {
+                  "id": "qt-1",
+                  "question": "Your friend drops their books. What is the kind thing to do?",
+                  "options": [
+                    {
+                      "id": "a",
+                      "label": "Help them pick the books up"
+                    },
+                    {
+                      "id": "b",
+                      "label": "Laugh at them"
+                    },
+                    {
+                      "id": "c",
+                      "label": "Walk past quickly"
+                    },
+                    {
+                      "id": "d",
+                      "label": "Tell them they are clumsy"
+                    }
+                  ],
+                  "correctOptionId": "a",
+                  "because": "Helping takes seconds and tells your friend they matter."
+                },
+                {
+                  "id": "qt-2",
+                  "question": "Which one keeps your teeth healthy?",
+                  "options": [
+                    {
+                      "id": "a",
+                      "label": "Brushing twice a day"
+                    },
+                    {
+                      "id": "b",
+                      "label": "Eating sweets at bedtime"
+                    },
+                    {
+                      "id": "c",
+                      "label": "Never visiting a dentist"
+                    },
+                    {
+                      "id": "d",
+                      "label": "Skipping breakfast"
+                    }
+                  ],
+                  "correctOptionId": "a",
+                  "because": "Morning and night brushing clears the sugar that hurts teeth."
+                },
+                {
+                  "id": "qt-3",
+                  "question": "Someone is talking to you. Good listening looks like...",
+                  "options": [
+                    {
+                      "id": "a",
+                      "label": "Looking at your shoes"
+                    },
+                    {
+                      "id": "b",
+                      "label": "Looking at them and nodding"
+                    },
+                    {
+                      "id": "c",
+                      "label": "Talking over them"
+                    },
+                    {
+                      "id": "d",
+                      "label": "Walking away"
+                    }
+                  ],
+                  "correctOptionId": "b",
+                  "because": "Your eyes and your nod tell them you are really there."
+                },
+                {
+                  "id": "qt-4",
+                  "question": "You made a mistake. What helps most?",
+                  "options": [
+                    {
+                      "id": "a",
+                      "label": "Blame someone else"
+                    },
+                    {
+                      "id": "b",
+                      "label": "Hide it"
+                    },
+                    {
+                      "id": "c",
+                      "label": "Say sorry and fix it"
+                    },
+                    {
+                      "id": "d",
+                      "label": "Pretend it never happened"
+                    }
+                  ],
+                  "correctOptionId": "c",
+                  "because": "Owning a mistake is how you stop it growing."
+                },
+                {
+                  "id": "qt-5",
+                  "question": "Which is a WANT, not a need?",
+                  "options": [
+                    {
+                      "id": "a",
+                      "label": "Clean water"
+                    },
+                    {
+                      "id": "b",
+                      "label": "A new toy"
+                    },
+                    {
+                      "id": "c",
+                      "label": "Food"
+                    },
+                    {
+                      "id": "d",
+                      "label": "Somewhere to sleep"
+                    }
+                  ],
+                  "correctOptionId": "b",
+                  "because": "A toy is lovely to have. The others you cannot live without."
+                },
+                {
+                  "id": "qt-6",
+                  "question": "You feel angry. What is a calm first step?",
+                  "options": [
+                    {
+                      "id": "a",
+                      "label": "Shout at someone"
+                    },
+                    {
+                      "id": "b",
+                      "label": "Throw something"
+                    },
+                    {
+                      "id": "c",
+                      "label": "Take three slow breaths"
+                    },
+                    {
+                      "id": "d",
+                      "label": "Keep it all inside"
+                    }
+                  ],
+                  "correctOptionId": "c",
+                  "because": "Breathing slows your body down so your thinking can catch up."
+                }
+              ],
+              "parentNote": "Parents: ask which question was hardest, and why.",
+              "completeLabel": "Finish Game 🎉"
+            }
+          ]
+        }
+      ]
+    },
+    {
       "id": "module-solution-match-game",
       "title": "Problem Solvers",
       "description": "Match each tricky problem to its smart solution — how fast can you solve them all?",
@@ -4270,6 +4446,230 @@
                 }
               ],
               "parentNote": "Parents: if a word is tricky, read the clue out and sound the word together.",
+              "completeLabel": "Finish Game 🎉"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "module-sharp-mind-quiz",
+      "title": "Sharp Mind",
+      "description": "Eight questions, one clock. How many can you get before time runs out?",
+      "themeColor": "#8338EC",
+      "icon": "🧠",
+      "category": "game",
+      "ageGroup": "advanced",
+      "lessons": [
+        {
+          "id": "sharp-mind-quiz-lesson-1",
+          "title": "Sharp Mind Round",
+          "order": 1,
+          "week": 1,
+          "exercises": [
+            {
+              "id": "sharp-mind-quiz-1",
+              "type": "timed-quiz",
+              "order": 1,
+              "prompt": "Sharp Mind",
+              "title": "Sharp Mind",
+              "intro": "Eight questions against the clock. Answer fast, answer right, beat your best.",
+              "secondsPerQuestion": 15,
+              "questions": [
+                {
+                  "id": "sm-1",
+                  "question": "You have GH₵100 and three weeks until you need GH₵150. What helps most?",
+                  "options": [
+                    {
+                      "id": "a",
+                      "label": "Spend it now and worry later"
+                    },
+                    {
+                      "id": "b",
+                      "label": "Work out what to save each week"
+                    },
+                    {
+                      "id": "c",
+                      "label": "Borrow the difference"
+                    },
+                    {
+                      "id": "d",
+                      "label": "Hope someone gives it to you"
+                    }
+                  ],
+                  "correctOptionId": "b",
+                  "because": "A target split across weeks turns a big number into a small one."
+                },
+                {
+                  "id": "sm-2",
+                  "question": "A friend repeats a rumour about you. The strongest first move is to...",
+                  "options": [
+                    {
+                      "id": "a",
+                      "label": "Spread one about them"
+                    },
+                    {
+                      "id": "b",
+                      "label": "Tell everyone your side"
+                    },
+                    {
+                      "id": "c",
+                      "label": "Go to them directly"
+                    },
+                    {
+                      "id": "d",
+                      "label": "Say nothing ever"
+                    }
+                  ],
+                  "correctOptionId": "c",
+                  "because": "Going direct stops the story before an audience makes it bigger."
+                },
+                {
+                  "id": "sm-3",
+                  "question": "Which habit protects your focus most while studying?",
+                  "options": [
+                    {
+                      "id": "a",
+                      "label": "Phone in another room"
+                    },
+                    {
+                      "id": "b",
+                      "label": "Phone face-down beside you"
+                    },
+                    {
+                      "id": "c",
+                      "label": "Notifications on, just in case"
+                    },
+                    {
+                      "id": "d",
+                      "label": "Music with lyrics you know"
+                    }
+                  ],
+                  "correctOptionId": "a",
+                  "because": "Out of reach beats out of sight — you cannot check what you cannot grab."
+                },
+                {
+                  "id": "sm-4",
+                  "question": "Which is a real apology?",
+                  "options": [
+                    {
+                      "id": "a",
+                      "label": "\"Sorry you felt that way\""
+                    },
+                    {
+                      "id": "b",
+                      "label": "\"Sorry, but you started it\""
+                    },
+                    {
+                      "id": "c",
+                      "label": "\"Sorry I said that — it was unfair\""
+                    },
+                    {
+                      "id": "d",
+                      "label": "\"Sorry if anyone was upset\""
+                    }
+                  ],
+                  "correctOptionId": "c",
+                  "because": "A real apology names what you did, with no \"but\" after it."
+                },
+                {
+                  "id": "sm-5",
+                  "question": "What does a budget actually do?",
+                  "options": [
+                    {
+                      "id": "a",
+                      "label": "Stops you spending anything"
+                    },
+                    {
+                      "id": "b",
+                      "label": "Decides where your money goes before it goes"
+                    },
+                    {
+                      "id": "c",
+                      "label": "Makes you earn more"
+                    },
+                    {
+                      "id": "d",
+                      "label": "Tracks what you already lost"
+                    }
+                  ],
+                  "correctOptionId": "b",
+                  "because": "A budget is a plan made in advance, not a report written after."
+                },
+                {
+                  "id": "sm-6",
+                  "question": "You are leading a group and one person does nothing. Best first step?",
+                  "options": [
+                    {
+                      "id": "a",
+                      "label": "Do their part yourself"
+                    },
+                    {
+                      "id": "b",
+                      "label": "Report them straight away"
+                    },
+                    {
+                      "id": "c",
+                      "label": "Ask them privately what is going on"
+                    },
+                    {
+                      "id": "d",
+                      "label": "Call it out in front of everyone"
+                    }
+                  ],
+                  "correctOptionId": "c",
+                  "because": "Asking privately finds the reason before you pick a response."
+                },
+                {
+                  "id": "sm-7",
+                  "question": "Which shows real discipline?",
+                  "options": [
+                    {
+                      "id": "a",
+                      "label": "Studying only when you feel like it"
+                    },
+                    {
+                      "id": "b",
+                      "label": "Doing the work on the day you planned"
+                    },
+                    {
+                      "id": "c",
+                      "label": "Planning a lot and starting late"
+                    },
+                    {
+                      "id": "d",
+                      "label": "Waiting for motivation"
+                    }
+                  ],
+                  "correctOptionId": "b",
+                  "because": "Discipline is keeping the appointment you made with yourself."
+                },
+                {
+                  "id": "sm-8",
+                  "question": "Someone disagrees with you strongly. Respect looks like...",
+                  "options": [
+                    {
+                      "id": "a",
+                      "label": "Raising your voice to win"
+                    },
+                    {
+                      "id": "b",
+                      "label": "Listening, then saying what you think"
+                    },
+                    {
+                      "id": "c",
+                      "label": "Agreeing to end it"
+                    },
+                    {
+                      "id": "d",
+                      "label": "Walking off mid-sentence"
+                    }
+                  ],
+                  "correctOptionId": "b",
+                  "because": "You can hold your view and still let theirs be heard."
+                }
+              ],
+              "parentNote": "Parents: ask them to defend one answer they got wrong.",
               "completeLabel": "Finish Game 🎉"
             }
           ]
@@ -5309,406 +5709,6 @@
                 }
               ],
               "parentNote": "Parents: ask them to say the rule out loud before tapping.",
-              "completeLabel": "Finish Game 🎉"
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "id": "module-quick-think-quiz",
-      "title": "Quick Think!",
-      "description": "Beat the clock! Answer fast to score more points.",
-      "themeColor": "#F2921E",
-      "icon": "⚡",
-      "category": "game",
-      "ageGroup": "beginner",
-      "lessons": [
-        {
-          "id": "quick-think-quiz-lesson-1",
-          "title": "Quick Think Round",
-          "order": 1,
-          "week": 1,
-          "exercises": [
-            {
-              "id": "quick-think-quiz-1",
-              "type": "timed-quiz",
-              "order": 1,
-              "prompt": "Quick Think!",
-              "title": "Quick Think!",
-              "intro": "Six questions, one at a time. The faster you answer, the more points you win!",
-              "secondsPerQuestion": 20,
-              "questions": [
-                {
-                  "id": "qt-1",
-                  "question": "Your friend drops their books. What is the kind thing to do?",
-                  "options": [
-                    {
-                      "id": "a",
-                      "label": "Help them pick the books up"
-                    },
-                    {
-                      "id": "b",
-                      "label": "Laugh at them"
-                    },
-                    {
-                      "id": "c",
-                      "label": "Walk past quickly"
-                    },
-                    {
-                      "id": "d",
-                      "label": "Tell them they are clumsy"
-                    }
-                  ],
-                  "correctOptionId": "a",
-                  "because": "Helping takes seconds and tells your friend they matter."
-                },
-                {
-                  "id": "qt-2",
-                  "question": "Which one keeps your teeth healthy?",
-                  "options": [
-                    {
-                      "id": "a",
-                      "label": "Brushing twice a day"
-                    },
-                    {
-                      "id": "b",
-                      "label": "Eating sweets at bedtime"
-                    },
-                    {
-                      "id": "c",
-                      "label": "Never visiting a dentist"
-                    },
-                    {
-                      "id": "d",
-                      "label": "Skipping breakfast"
-                    }
-                  ],
-                  "correctOptionId": "a",
-                  "because": "Morning and night brushing clears the sugar that hurts teeth."
-                },
-                {
-                  "id": "qt-3",
-                  "question": "Someone is talking to you. Good listening looks like...",
-                  "options": [
-                    {
-                      "id": "a",
-                      "label": "Looking at your shoes"
-                    },
-                    {
-                      "id": "b",
-                      "label": "Looking at them and nodding"
-                    },
-                    {
-                      "id": "c",
-                      "label": "Talking over them"
-                    },
-                    {
-                      "id": "d",
-                      "label": "Walking away"
-                    }
-                  ],
-                  "correctOptionId": "b",
-                  "because": "Your eyes and your nod tell them you are really there."
-                },
-                {
-                  "id": "qt-4",
-                  "question": "You made a mistake. What helps most?",
-                  "options": [
-                    {
-                      "id": "a",
-                      "label": "Blame someone else"
-                    },
-                    {
-                      "id": "b",
-                      "label": "Hide it"
-                    },
-                    {
-                      "id": "c",
-                      "label": "Say sorry and fix it"
-                    },
-                    {
-                      "id": "d",
-                      "label": "Pretend it never happened"
-                    }
-                  ],
-                  "correctOptionId": "c",
-                  "because": "Owning a mistake is how you stop it growing."
-                },
-                {
-                  "id": "qt-5",
-                  "question": "Which is a WANT, not a need?",
-                  "options": [
-                    {
-                      "id": "a",
-                      "label": "Clean water"
-                    },
-                    {
-                      "id": "b",
-                      "label": "A new toy"
-                    },
-                    {
-                      "id": "c",
-                      "label": "Food"
-                    },
-                    {
-                      "id": "d",
-                      "label": "Somewhere to sleep"
-                    }
-                  ],
-                  "correctOptionId": "b",
-                  "because": "A toy is lovely to have. The others you cannot live without."
-                },
-                {
-                  "id": "qt-6",
-                  "question": "You feel angry. What is a calm first step?",
-                  "options": [
-                    {
-                      "id": "a",
-                      "label": "Shout at someone"
-                    },
-                    {
-                      "id": "b",
-                      "label": "Throw something"
-                    },
-                    {
-                      "id": "c",
-                      "label": "Take three slow breaths"
-                    },
-                    {
-                      "id": "d",
-                      "label": "Keep it all inside"
-                    }
-                  ],
-                  "correctOptionId": "c",
-                  "because": "Breathing slows your body down so your thinking can catch up."
-                }
-              ],
-              "parentNote": "Parents: ask which question was hardest, and why.",
-              "completeLabel": "Finish Game 🎉"
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "id": "module-sharp-mind-quiz",
-      "title": "Sharp Mind",
-      "description": "Eight questions, one clock. How many can you get before time runs out?",
-      "themeColor": "#8338EC",
-      "icon": "🧠",
-      "category": "game",
-      "ageGroup": "advanced",
-      "lessons": [
-        {
-          "id": "sharp-mind-quiz-lesson-1",
-          "title": "Sharp Mind Round",
-          "order": 1,
-          "week": 1,
-          "exercises": [
-            {
-              "id": "sharp-mind-quiz-1",
-              "type": "timed-quiz",
-              "order": 1,
-              "prompt": "Sharp Mind",
-              "title": "Sharp Mind",
-              "intro": "Eight questions against the clock. Answer fast, answer right, beat your best.",
-              "secondsPerQuestion": 15,
-              "questions": [
-                {
-                  "id": "sm-1",
-                  "question": "You have GH₵100 and three weeks until you need GH₵150. What helps most?",
-                  "options": [
-                    {
-                      "id": "a",
-                      "label": "Spend it now and worry later"
-                    },
-                    {
-                      "id": "b",
-                      "label": "Work out what to save each week"
-                    },
-                    {
-                      "id": "c",
-                      "label": "Borrow the difference"
-                    },
-                    {
-                      "id": "d",
-                      "label": "Hope someone gives it to you"
-                    }
-                  ],
-                  "correctOptionId": "b",
-                  "because": "A target split across weeks turns a big number into a small one."
-                },
-                {
-                  "id": "sm-2",
-                  "question": "A friend repeats a rumour about you. The strongest first move is to...",
-                  "options": [
-                    {
-                      "id": "a",
-                      "label": "Spread one about them"
-                    },
-                    {
-                      "id": "b",
-                      "label": "Tell everyone your side"
-                    },
-                    {
-                      "id": "c",
-                      "label": "Go to them directly"
-                    },
-                    {
-                      "id": "d",
-                      "label": "Say nothing ever"
-                    }
-                  ],
-                  "correctOptionId": "c",
-                  "because": "Going direct stops the story before an audience makes it bigger."
-                },
-                {
-                  "id": "sm-3",
-                  "question": "Which habit protects your focus most while studying?",
-                  "options": [
-                    {
-                      "id": "a",
-                      "label": "Phone in another room"
-                    },
-                    {
-                      "id": "b",
-                      "label": "Phone face-down beside you"
-                    },
-                    {
-                      "id": "c",
-                      "label": "Notifications on, just in case"
-                    },
-                    {
-                      "id": "d",
-                      "label": "Music with lyrics you know"
-                    }
-                  ],
-                  "correctOptionId": "a",
-                  "because": "Out of reach beats out of sight — you cannot check what you cannot grab."
-                },
-                {
-                  "id": "sm-4",
-                  "question": "Which is a real apology?",
-                  "options": [
-                    {
-                      "id": "a",
-                      "label": "\"Sorry you felt that way\""
-                    },
-                    {
-                      "id": "b",
-                      "label": "\"Sorry, but you started it\""
-                    },
-                    {
-                      "id": "c",
-                      "label": "\"Sorry I said that — it was unfair\""
-                    },
-                    {
-                      "id": "d",
-                      "label": "\"Sorry if anyone was upset\""
-                    }
-                  ],
-                  "correctOptionId": "c",
-                  "because": "A real apology names what you did, with no \"but\" after it."
-                },
-                {
-                  "id": "sm-5",
-                  "question": "What does a budget actually do?",
-                  "options": [
-                    {
-                      "id": "a",
-                      "label": "Stops you spending anything"
-                    },
-                    {
-                      "id": "b",
-                      "label": "Decides where your money goes before it goes"
-                    },
-                    {
-                      "id": "c",
-                      "label": "Makes you earn more"
-                    },
-                    {
-                      "id": "d",
-                      "label": "Tracks what you already lost"
-                    }
-                  ],
-                  "correctOptionId": "b",
-                  "because": "A budget is a plan made in advance, not a report written after."
-                },
-                {
-                  "id": "sm-6",
-                  "question": "You are leading a group and one person does nothing. Best first step?",
-                  "options": [
-                    {
-                      "id": "a",
-                      "label": "Do their part yourself"
-                    },
-                    {
-                      "id": "b",
-                      "label": "Report them straight away"
-                    },
-                    {
-                      "id": "c",
-                      "label": "Ask them privately what is going on"
-                    },
-                    {
-                      "id": "d",
-                      "label": "Call it out in front of everyone"
-                    }
-                  ],
-                  "correctOptionId": "c",
-                  "because": "Asking privately finds the reason before you pick a response."
-                },
-                {
-                  "id": "sm-7",
-                  "question": "Which shows real discipline?",
-                  "options": [
-                    {
-                      "id": "a",
-                      "label": "Studying only when you feel like it"
-                    },
-                    {
-                      "id": "b",
-                      "label": "Doing the work on the day you planned"
-                    },
-                    {
-                      "id": "c",
-                      "label": "Planning a lot and starting late"
-                    },
-                    {
-                      "id": "d",
-                      "label": "Waiting for motivation"
-                    }
-                  ],
-                  "correctOptionId": "b",
-                  "because": "Discipline is keeping the appointment you made with yourself."
-                },
-                {
-                  "id": "sm-8",
-                  "question": "Someone disagrees with you strongly. Respect looks like...",
-                  "options": [
-                    {
-                      "id": "a",
-                      "label": "Raising your voice to win"
-                    },
-                    {
-                      "id": "b",
-                      "label": "Listening, then saying what you think"
-                    },
-                    {
-                      "id": "c",
-                      "label": "Agreeing to end it"
-                    },
-                    {
-                      "id": "d",
-                      "label": "Walking off mid-sentence"
-                    }
-                  ],
-                  "correctOptionId": "b",
-                  "because": "You can hold your view and still let theirs be heard."
-                }
-              ],
-              "parentNote": "Parents: ask them to defend one answer they got wrong.",
               "completeLabel": "Finish Game 🎉"
             }
           ]
