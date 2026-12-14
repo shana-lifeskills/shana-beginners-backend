@@ -173,4 +173,37 @@ async function sendStaffInviteEmail(user, { tempPassword, loginUrl, roleLabel })
   });
 }
 
-module.exports = { sendVerificationEmail, sendSubscriptionReminderEmail, sendStaffInviteEmail };
+/**
+ * Sends a password reset link.
+ *
+ * Deliberately says nothing about what the account is or contains: this
+ * mail is sent to whatever address was typed into a public form, so it may
+ * reach someone who does not own the account.
+ */
+async function sendPasswordResetEmail(user, resetUrl, { expiresInLabel }) {
+  const name = escapeHtml(user.firstName);
+  const url = escapeHtml(resetUrl);
+
+  return sendEmail({
+    to: user.email,
+    subject: 'Reset your ShanaLifeSkills password',
+    text: `Hi ${user.firstName},\n\n`
+      + `Someone asked to reset the password for this ShanaLifeSkills account.\n\n`
+      + `Set a new password here (the link lasts ${expiresInLabel}):\n${resetUrl}\n\n`
+      + `If this was not you, you can ignore this email — nothing has changed, `
+      + `and your current password still works.`,
+    html: `<p>Hi ${name},</p>`
+      + `<p>Someone asked to reset the password for this ShanaLifeSkills account.</p>`
+      + `<p><a href="${url}">Set a new password</a> — the link lasts ${escapeHtml(expiresInLabel)}.</p>`
+      + `<p>If this was not you, you can ignore this email. Nothing has changed, `
+      + `and your current password still works.</p>`,
+    logLabel: 'password reset email',
+  });
+}
+
+module.exports = {
+  sendVerificationEmail,
+  sendSubscriptionReminderEmail,
+  sendStaffInviteEmail,
+  sendPasswordResetEmail,
+};

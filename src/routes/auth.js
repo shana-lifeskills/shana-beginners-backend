@@ -4,7 +4,8 @@ const { User, StudentProfile, sequelize } = require('../models');
 const { authenticate, authenticatePendingPasswordChange } = require('../middleware/auth');
 const { isValidEmail, isValidGhanaPhone, validatePassword } = require('../utils/validation');
 const { toUserResponse, touchStreak, AGE_GROUPS, AVATAR_IDS } = require('../utils/userResponse');
-const { sendVerificationEmail } = require('../services/emailService');
+const crypto = require('crypto');
+const { sendVerificationEmail, sendPasswordResetEmail } = require('../services/emailService');
 
 const GENDERS = ['male', 'female'];
 const ENROL_PROGRAMS = ['soft-skills', 'tech-skills', 'language-skills', 'personal-coaching'];
@@ -106,6 +107,10 @@ function validateStudentProfile(body) {
 const ACCESS_TOKEN_EXPIRY = '15m';
 const REFRESH_TOKEN_EXPIRY = '7d';
 const EMAIL_VERIFICATION_EXPIRY = '24h';
+/** Short on purpose: a reset link sitting in an inbox is a way into the
+ *  account, and most people use one within minutes of asking for it. */
+const PASSWORD_RESET_EXPIRY = '1h';
+const PASSWORD_RESET_EXPIRY_LABEL = '1 hour';
 // 'instructor' is the real Trainer role (displayed as "Trainer" in the UI) —
 // reviews assignment submissions and tracks student progress. 'admin' is the
 // separate, earlier-built role that uploads/assigns modules.
@@ -153,6 +158,33 @@ async function issueAndSendVerificationEmail(user) {
     // always hit "resend" once they notice the email never arrived.
     console.error('Could not send verification email:', err.message);
   }
+}
+
+
+/**
+ * A reset token that stops working once it has been used — without a
+ * database table to track it.
+ *
+ * The trick is the `pw` claim: a fingerprint of the password hash the
+ * account had when the link was issued. Resetting changes that hash, so
+ * every token minted beforehand stops matching and is refused. That covers
+ * the two cases a plain expiring JWT does not: a link reused later from an
+ * inbox, and the older of two links when someone clicks "forgot password"
+ * twice.
+ *
+ * Only a fingerprint, never the hash itself, so a leaked link cannot be
+ * taken offline and attacked.
+ */
+function passwordFingerprint(user) {
+  return crypto.createHash('sha256').update(user.password).digest('hex').slice(0, 16);
+}
+
+function generatePasswordResetToken(user) {
+  return jwt.sign(
+    { id: user.id, purpose: 'reset-password', pw: passwordFingerprint(user) },
+    process.env.JWT_SECRET,
+    { expiresIn: PASSWORD_RESET_EXPIRY }
+  );
 }
 
 function setRefreshTokenCookie(res, token) {
@@ -325,6 +357,87 @@ router.post('/resend-verification', authenticate, async (req, res, next) => {
     }
     await issueAndSendVerificationEmail(user);
     res.json({ message: 'Verification email sent' });
+  } catch (err) {
+    next(err);
+  }
+});
+
+
+/**
+ * Starts a password reset.
+ *
+ * Always answers the same way, whether or not the address belongs to an
+ * account. Saying "no account with that email" would turn this form into a
+ * way to test which of a list of children's addresses are registered here.
+ */
+router.post('/forgot-password', async (req, res, next) => {
+  try {
+    const { email } = req.body ?? {};
+    const emailNorm = typeof email === 'string' ? email.trim().toLowerCase() : '';
+    const sameAnswer = {
+      message: 'If that email has an account, a reset link is on its way. Check the inbox and the spam folder.',
+    };
+
+    if (!isValidEmail(emailNorm)) return res.json(sameAnswer);
+
+    const user = await User.findOne({ where: { email: emailNorm } });
+    // A deactivated account is refused at login anyway, so a working reset
+    // link for one would only be a dead end dressed up as a way back in.
+    if (!user || !user.isActive) return res.json(sameAnswer);
+
+    const resetUrl = `${process.env.CLIENT_URL?.split(',')[0]?.trim() || 'http://localhost:4200'}`
+      + `/reset-password?token=${generatePasswordResetToken(user)}`;
+    try {
+      await sendPasswordResetEmail(user, resetUrl, { expiresInLabel: PASSWORD_RESET_EXPIRY_LABEL });
+    } catch (err) {
+      // Never surfaced: which addresses fail to send is itself a hint about
+      // which ones exist.
+      console.error('Could not send password reset email:', err.message);
+    }
+    res.json(sameAnswer);
+  } catch (err) {
+    next(err);
+  }
+});
+
+/** Finishes a password reset. The token is the only proof required, so it
+ *  carries its own single-use check — see generatePasswordResetToken. */
+router.post('/reset-password', async (req, res, next) => {
+  try {
+    const { token, newPassword } = req.body ?? {};
+    const invalid = { message: 'This reset link is invalid or has expired. Please request a new one.' };
+
+    if (!token || typeof token !== 'string') return res.status(400).json(invalid);
+
+    let decoded;
+    try {
+      decoded = jwt.verify(token, process.env.JWT_SECRET);
+    } catch {
+      return res.status(400).json(invalid);
+    }
+    // An access token must not double as a reset token: it is sent on every
+    // request and lives in memory the browser shares far more widely.
+    if (decoded.purpose !== 'reset-password') return res.status(400).json(invalid);
+
+    const user = await User.findByPk(decoded.id);
+    if (!user || !user.isActive) return res.status(400).json(invalid);
+    if (decoded.pw !== passwordFingerprint(user)) {
+      // Already used, or superseded by a newer link.
+      return res.status(400).json(invalid);
+    }
+
+    const check = validatePassword(newPassword);
+    if (!check.valid) return res.status(400).json({ message: check.message });
+
+    // The beforeUpdate hook hashes it. mustChangePassword clears too: the
+    // point of that flag is that someone else knew the password, and the
+    // person who just set this one is the owner.
+    await user.update({ password: newPassword, mustChangePassword: false });
+
+    // Deliberately no session: whoever used the link proved they can read
+    // the inbox, not that they are at a device the owner trusts. They sign
+    // in with the new password like anyone else.
+    res.json({ message: 'Your password has been changed. You can sign in with it now.' });
   } catch (err) {
     next(err);
   }
