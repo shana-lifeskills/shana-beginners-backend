@@ -1,6 +1,6 @@
 {
-  "exportedAt": "2026-12-18T17:32:25.553Z",
-  "source": "shana-e-learning-beginners@5f182bc+uncommitted",
+  "exportedAt": "2026-12-18T18:50:32.913Z",
+  "source": "shana-e-learning-beginners@cfea2a3+uncommitted",
   "counts": {
     "modules": 66,
     "lessons": 201,
@@ -674,6 +674,7 @@
               "title": "Kofi's Saturday Plan",
               "description": "Kofi wants to spend his whole Saturday playing, but he also needs to help at home. He sits down, makes a simple plan for his day, and feels proud once he sees it all written out.",
               "instruction": "Watch or act out the scene, then explore the tabs below!",
+              "videoUrl": "/assets/videos/kofis-saturday-plan.mp4",
               "discussionStarterQuestions": [
                 {
                   "id": "w3-starter-1",
