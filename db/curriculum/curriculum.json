@@ -1,6 +1,6 @@
 {
-  "exportedAt": "2026-12-14T08:24:18.151Z",
-  "source": "shana-e-learning-beginners@57b671f+uncommitted",
+  "exportedAt": "2026-12-18T09:45:26.879Z",
+  "source": "shana-e-learning-beginners@fede081+uncommitted",
   "counts": {
     "modules": 66,
     "lessons": 201,
@@ -222,6 +222,8 @@
               "year": "(2021)",
               "description": "When Mirabel realizes she might be the only Madrigal family member without a magical gift, she discovers her own special contributions — her empathy, her resilience, and her love for others. This moment shows us that everyone has inner value, even without a visible talent.",
               "instruction": "Watch the short clip, then explore the tabs below!",
+              "videoYoutubeUrl": "https://www.youtube.com/watch?v=jKKrfr4To14",
+              "videoDurationLabel": "3 minutes",
               "discussionStarterQuestions": [
                 {
                   "id": "w1-starter-1",
@@ -28454,6 +28456,8 @@
               "year": "(2021)",
               "description": "In this short scene from Disney's Encanto, Mirabel feels left out because she didn't receive a magical gift like the rest of her family. She wonders where she belongs and questions what makes her special.",
               "instruction": "Watch the short clip, then explore the tabs below!",
+              "videoYoutubeUrl": "https://www.youtube.com/watch?v=jKKrfr4To14",
+              "videoDurationLabel": "3 minutes",
               "discussionStarterQuestions": [
                 {
                   "id": "w1-adv-starter-1",
