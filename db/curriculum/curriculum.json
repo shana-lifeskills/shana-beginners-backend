@@ -1,6 +1,6 @@
 {
-  "exportedAt": "2026-12-18T09:45:26.879Z",
-  "source": "shana-e-learning-beginners@fede081+uncommitted",
+  "exportedAt": "2026-12-18T17:32:25.553Z",
+  "source": "shana-e-learning-beginners@5f182bc+uncommitted",
   "counts": {
     "modules": 66,
     "lessons": 201,
@@ -460,6 +460,7 @@
               "title": "Junior and His Magic Hands",
               "description": "Junior loves drawing more than anything else. One day he makes a card for a classmate who is feeling sad — and it makes her smile instantly. Junior realizes his hands hold a little bit of magic: the power to make people happy.",
               "instruction": "Watch the short clip, then explore the tabs below!",
+              "videoUrl": "/assets/videos/magic-hands.mp4",
               "discussionStarterQuestions": [
                 {
                   "id": "w2-starter-1",
